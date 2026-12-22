@@ -10,10 +10,11 @@ users 用户信息表模型（管理员与普通读者共用）。
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
+from models.types import BigIntUnsigned
 
 if TYPE_CHECKING:
     from models.reader_type import ReaderType
@@ -22,7 +23,7 @@ if TYPE_CHECKING:
 class User(Base):
     __tablename__ = "users"
 
-    user_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True, autoincrement=True)
     username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True,
                                           comment="登录账号")
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False, comment="bcrypt 密码哈希")
@@ -30,7 +31,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="reader",
                                       comment="用户角色：admin / reader")
     reader_type_id: Mapped[Optional[int]] = mapped_column(
-        Integer, ForeignKey("reader_types.reader_type_id"), nullable=True,
+        BigIntUnsigned, ForeignKey("reader_types.reader_type_id"), nullable=True,
         comment="读者类型 ID，管理员为空",
     )
     phone: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, comment="联系电话")

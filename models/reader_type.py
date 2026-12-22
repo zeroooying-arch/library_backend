@@ -8,10 +8,11 @@ reader_types 读者类型规则表模型。
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Integer, String
+from sqlalchemy import DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
+from models.types import BigIntUnsigned, IntUnsigned
 
 if TYPE_CHECKING:
     from models.user import User
@@ -20,14 +21,14 @@ if TYPE_CHECKING:
 class ReaderType(Base):
     __tablename__ = "reader_types"
 
-    reader_type_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    reader_type_id: Mapped[int] = mapped_column(BigIntUnsigned, primary_key=True, autoincrement=True)
     type_code: Mapped[str] = mapped_column(String(30), unique=True, nullable=False,
                                            comment="类型代码：undergraduate / postgraduate / teacher")
     type_name: Mapped[str] = mapped_column(String(30), unique=True, nullable=False,
                                            comment="类型名称：本科生 / 研究生 / 教师")
-    max_borrow_count: Mapped[int] = mapped_column(Integer, nullable=False, comment="最大可借数量")
-    loan_days: Mapped[int] = mapped_column(Integer, nullable=False, comment="借阅期限（天）")
-    max_renew_count: Mapped[int] = mapped_column(Integer, nullable=False, default=1,
+    max_borrow_count: Mapped[int] = mapped_column(IntUnsigned, nullable=False, comment="最大可借数量")
+    loan_days: Mapped[int] = mapped_column(IntUnsigned, nullable=False, comment="借阅期限（天）")
+    max_renew_count: Mapped[int] = mapped_column(IntUnsigned, nullable=False, default=1,
                                                  comment="每本书最多续借次数")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.now)
 
