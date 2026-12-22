@@ -7,8 +7,8 @@ FastAPI 应用入口。
    统一格式 {"code": ..., "message": ..., "data": null}（接口文档 1.4 / 1.5）。
 3. 注册 CORS 与各模块路由。
 
-当前已实现：登录认证模块（/api/auth/*）。
-后续按接口文档顺序注册：categories、books、borrow、users、stats、reservation（二期）。
+当前已注册：登录认证、读者账户管理（C）、统计（C）。
+其他模块由 B 按开发进度继续注册；预约模块为二期。
 """
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,7 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from routers import auth
+from routers import auth, stats, users
 
 app = FastAPI(
     title="图书管理系统 API",
@@ -73,3 +73,5 @@ def health():
 
 
 app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(stats.router)
