@@ -52,7 +52,11 @@ uvicorn main:app --reload
 #    Swagger 文档：http://127.0.0.1:8000/docs
 #    健康检查：    http://127.0.0.1:8000/api/health
 
-# 4. 跑冒烟测试（用 SQLite 临时库，不需要 MySQL）
+# 4. 跑冒烟测试
+#    .env 里配了 TEST_DATABASE_URL（library_test 库）→ 测试走 MySQL 测试库（需先建库：
+#      CREATE DATABASE library_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;）
+#    没配 TEST_DATABASE_URL → 自动退回 SQLite 文件库（Python 自带，无需安装）
+#    注意：测试库名必须以 _test 结尾，否则拒绝运行（防止误删正式库数据）
 pytest tests/ -v
 ```
 

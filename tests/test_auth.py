@@ -1,15 +1,13 @@
 """
-登录认证模块冒烟测试（使用 SQLite 临时文件库，不依赖 MySQL）。
+登录认证模块冒烟测试。
+
+测试数据库由 tests/conftest.py 决定：
+- .env 里配了 TEST_DATABASE_URL 就用 MySQL 测试库（如 library_test）；
+- 没配则自动退回 SQLite 文件库（Python 自带，无需安装）。
 
 运行方式（在 library_backend 目录下）：
     pytest tests/test_auth.py -v
 """
-import os
-
-# 必须在导入 config / database 之前设置环境变量，指定测试用 SQLite 数据库
-os.environ["DATABASE_URL"] = "sqlite:///./tests/test_auth.db"
-os.environ["JWT_SECRET_KEY"] = "test-secret-key"
-
 import pytest
 from fastapi.testclient import TestClient
 
