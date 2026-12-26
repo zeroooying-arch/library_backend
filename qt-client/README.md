@@ -1,0 +1,97 @@
+# 图书馆管理系统 Qt 客户端
+
+课程项目“图书馆管理系统”的 Qt 6 Widgets 前端，对应分工 A。
+
+客户端通过 HTTP/JSON 调用 FastAPI 后端，**不直接连接 MySQL**。默认后端地址为 `http://127.0.0.1:8000`，接口约定见仓库中的 `docs/API接口文档.md` 和 B 提供的 Swagger `/docs`。
+
+## 目录结构
+
+```
+qt-client/
+├── CMakeLists.txt
+├── main.cpp
+├── mainwindow.h/.cpp/.ui     # 登录页
+├── apiclient.h/.cpp          # QNetworkAccessManager 网络层、Token 与会话
+├── readerwindow.h/.cpp       # 读者端主窗口（页签容器）
+├── adminwindow.h/.cpp        # 管理员端主窗口（页签容器）
+├── bookbrowsepage.h/.cpp     # 读者：图书浏览、搜索、筛选、分页
+├── bookdetaildialog.h/.cpp   # 读者：图书详情、借阅
+├── myborrowpage.h/.cpp       # 读者：我的借阅、续借
+├── bookmanagepage.h/.cpp     # 管理员：图书管理
+├── bookeditdialog.h/.cpp     # 管理员：新增/编辑图书
+├── categorymanagepage.h/.cpp # 管理员：分类管理
+└── README.md
+```
+
+## 运行环境
+
+- Qt 6.5 及以上（开发使用 Qt 6.9.3 MinGW 64-bit）
+- MinGW 13.1.0 64-bit（或与本机 Qt 匹配的编译器）
+- CMake 3.19+
+- Ninja（使用 Qt Creator 的 CMake 套件时可自动使用）
+
+## 构建与运行
+
+### 使用 Qt Creator
+
+1. 启动 FastAPI 后端（默认监听 `127.0.0.1:8000`）。
+2. 用 Qt Creator 打开本目录的 `CMakeLists.txt`。
+3. 选择 Qt 6 + MinGW 套件，构建并运行。
+4. 使用后端提供的账号登录；读者登录后进入读者端，管理员登录后进入管理员端。
+
+### 命令行
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_PREFIX_PATH="C:/Qt/6.9.3/mingw_64"
+cmake --build build
+./build/LibraryClient.exe
+```
+
+（按本机 Qt 安装位置调整 `CMAKE_PREFIX_PATH`。）
+
+## 后端地址与联调
+
+默认地址在 `apiclient.cpp` 的 `ApiClient` 构造函数中：
+
+```cpp
+m_baseUrl(QStringLiteral("http://127.0.0.1:8000"))
+```
+
+如果后端换了主机或端口，可以修改这里，或在启动后调用 `ApiClient::setBaseUrl(...)`。
+
+接口统一返回 `{ code, message, data }`，登录成功后使用 `Authorization: Bearer <token>`。客户端已处理主要错误分支：网络不可达、401 未登录、403 无权限、404 不存在、400 业务校验失败。
+
+## 当前已完成功能
+
+- 登录、按角色进入读者端/管理员端、退出登录；
+- 读者端：
+  - 图书浏览、按书名/作者/ISBN/出版社搜索、分类筛选、重置、分页；
+  - 图书详情；
+  - 借阅图书，借阅成功后刷新库存；
+  - 我的借阅列表（当前借阅/历史借阅/全部记录）；
+  - 续借，显示应还日期与续借次数，超限/逾期等错误提示。
+- 管理员端：
+  - 图书管理：列表、搜索、分类/状态筛选、分页；
+  - 新增图书、编辑图书；
+  - 上架/下架；
+  - 分类管理：列表、新增、编辑、删除（有图书的分类由后端拒绝删除）。
+
+### 尚未完成（后续迭代）
+
+- 管理员端借阅管理、归还确认；
+- 读者管理、读者类型；
+- 管理员端逾期列表、统计页面；
+- 预约（P2）；
+- 与 B 的正式 FastAPI 后端做完整联调，替换开发期的本地 mock。
+
+## 测试说明
+
+开发阶段在本地模拟后端上完成了接口测试和界面测试，覆盖登录、图书、借阅、我的借阅、管理员图书/分类等流程。**本仓库只提交 Qt 客户端源码**；本地 mock 与接口测试脚本未包含在内。B 的正式后端完成后，需要按实际返回结构再联调一次。
+
+## 设计要点
+
+- 网络请求全部使用 `QNetworkAccessManager` 异步发送，界面不阻塞；
+- 业务规则（借阅上限、借期、续借次数、逾期、库存约束等）由后端判定，客户端只负责展示和提交；
+- 图书、分类、借阅记录等页面在新增/修改/删除/借阅/续借/归还后刷新关联数据；
+- 登录窗口和角色窗口按 session 复用；退出登录时清除 Token 和用户信息。

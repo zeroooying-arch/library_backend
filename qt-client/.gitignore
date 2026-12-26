@@ -1,0 +1,30 @@
+# CMake / Qt Creator build artifacts
+build/
+build-*/
+.qtcreator/
+CMakeLists.txt.user*
+*.user
+*.user.*
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+
+# Qt generated files
+moc_*.cpp
+moc_*.h
+*.moc
+ui_*.h
+qrc_*.cpp
+*.o
+*.obj
+*.exe
+*.dll
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
