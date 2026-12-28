@@ -1,7 +1,4 @@
 """第七部分读者账户接口测试（SQLite 临时库）。"""
-import os
-os.environ["DATABASE_URL"] = "sqlite:///./tests/test_users.db"
-os.environ["JWT_SECRET_KEY"] = "test-secret-key"
 
 import pytest
 from fastapi.testclient import TestClient

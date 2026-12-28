@@ -13,24 +13,34 @@ library_backend/
 ├── models/                 # SQLAlchemy 模型，对应 C 设计的 5 张表
 │   ├── user.py             #   users            （已实现）
 │   ├── reader_type.py      #   reader_types     （已实现）
-│   ├── category.py         #   categories       （待实现）
-│   ├── book.py             #   books            （待实现）
+│   ├── category.py         #   categories       （已实现）
+│   ├── book.py             #   books            （已实现）
 │   └── borrow_record.py    #   borrow_records   （待实现）
 ├── schemas/                # Pydantic 请求 / 响应数据结构
-│   ├── common.py           #   统一响应 ok()
-│   └── auth.py             #   登录、改密、UserOut（已实现）
+│   ├── common.py           #   统一响应 ApiResponse + ok()
+│   ├── auth.py             #   登录、改密、UserOut、LoginData（已实现）
+│   ├── reader_type.py      #   读者类型输出（已实现）
+│   ├── category.py         #   分类请求/响应（已实现）
+│   ├── user.py, stats.py   #   读者管理、统计（C，已实现）
+│   └── book.py, borrow.py  #   图书、借阅（待实现）
 ├── routers/                # API 路由（按模块划分）
 │   ├── auth.py             #   登录认证         （已实现）
+│   ├── reader_types.py     #   读者类型查询     （已实现）
+│   ├── categories.py       #   分类管理         （已实现）
 │   ├── books.py            #   图书管理（待实现）
-│   ├── categories.py       #   分类管理（待实现）
-│   ├── users.py            #   读者类型+读者管理（C，待实现）
+│   ├── users.py            #   读者管理（C，已实现）
 │   ├── borrow.py           #   借阅、归还、续借、逾期（待实现）
 │   ├── reservation.py      #   预约（二期）
-│   └── stats.py            #   统计（C，待实现）
+│   └── stats.py            #   统计（C，已实现）
 ├── services/               # 业务逻辑
-│   └── auth_service.py     #   密码哈希、JWT、登录校验、鉴权依赖（已实现）
+│   ├── auth_service.py     #   密码哈希、JWT、登录校验、鉴权依赖（已实现）
+│   ├── reader_type_service.py  # 读者类型查询（已实现）
+│   ├── category_service.py #   分类管理（已实现）
+│   ├── user_service.py, stats_service.py  # 读者管理、统计（C，已实现）
+│   └── book_service.py, borrow_service.py # 图书、借阅（待实现）
 ├── tests/
-│   └── test_auth.py        # 登录认证冒烟测试（SQLite，不依赖 MySQL）
+│   ├── conftest.py         # 测试统一用 SQLite（tests/test.db），强制禁止连 MySQL
+│   ├── test_auth.py, test_app.py, test_users.py, test_categories.py
 ├── docs/
 │   └── API接口文档.md      # 接口文档 V2.1（B 维护，A、C 对照开发）
 └── requirements.txt        # 依赖
@@ -66,13 +76,17 @@ pytest tests/ -v
 
 | 阶段 | 内容 | 状态 |
 |---|---|---|
-| 第二阶段 | 项目基础（配置、数据库连接、统一响应/异常）+ 登录认证（2.1~2.3） | ✅ 已实现，10 项测试通过 |
-| 第二阶段 | 读者类型查询（2.4） | 待实现（不属于本次第七、八部分改动） |
-| 第三阶段 | 分类、图书、借阅、归还 | 待实现 |
-| 第四阶段 | 读者管理（7.x，C） | ✅ 本包已实现；需在 MySQL 环境联调 |
-| 第四阶段 | 统计（8.x，C） | ✅ 本包已实现；需在 MySQL 环境联调 |
-| 第四阶段 | 续借、逾期 | 待实现 |
+| 第二阶段 | 项目基础 + 登录认证（2.1~2.3）+ 统一响应 Schema / 异常日志 | ✅ 已实现 |
+| 第二阶段 | 读者类型查询（2.4） | ✅ 已实现 |
+| 第三阶段 | 分类管理（3.1~3.4） | ✅ 已实现 |
+| 第三阶段 | 图书管理（4.x） | 待实现 |
+| 第三阶段 | 借阅、归还（5.1~5.4） | 待实现 |
+| 第四阶段 | 续借、逾期（5.5、6.x） | 待实现 |
+| 第四阶段 | 读者管理（7.x，C） | ✅ 已实现（test_users.py） |
+| 第四阶段 | 统计（8.x，C） | ✅ 已实现；需在 MySQL 环境联调 |
 | 二期 | 预约模块（P2，待 C 新增 reservations 表） | 暂缓 |
+
+> 测试：`pytest tests/ -v` 共 23 项（test_auth 11 + test_app 4 + test_users 2 + test_categories 6），统一跑在 SQLite（tests/test.db）上。
 
 
 ## C 部分（第七、八部分）实现说明

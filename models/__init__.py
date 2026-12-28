@@ -3,8 +3,8 @@
 
 - user.py          -> users             （已实现）
 - reader_type.py   -> reader_types      （已实现）
-- category.py      -> categories        （待实现）
-- book.py          -> books             （待实现）
+- category.py      -> categories        （已实现）
+- book.py          -> books             （已实现）
 - borrow_record.py -> borrow_records    （待实现）
 
 二期（预约功能）再新增 reservation.py -> reservations、notification.py -> notifications。
@@ -13,5 +13,7 @@
 """
 from models.reader_type import ReaderType
 from models.user import User
+from models.category import Category
+from models.book import Book
 
-__all__ = ["ReaderType", "User"]
+__all__ = ["Book", "Category", "ReaderType", "User"]
