@@ -196,6 +196,9 @@ void CategoryManagePage::handleCategoriesReply(QNetworkReply *reply)
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401)
+        return;
+
     if (status == 0) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
         showPlainMessage(
@@ -385,6 +388,9 @@ void CategoryManagePage::handleMutationReply(QNetworkReply *reply,
                            .toInt();
     const QString errorString = reply->errorString();
     reply->deleteLater();
+
+    if (status == 401)
+        return;
 
     if (status == 0) {
         showPlainMessage(

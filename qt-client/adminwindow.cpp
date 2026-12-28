@@ -86,6 +86,13 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     refreshUser();
 }
 
+void AdminWindow::reloadData()
+{
+    m_bookManagePage->refresh();
+    m_categoryManagePage->refresh();
+    m_borrowManagePage->refresh();
+}
+
 void AdminWindow::refreshUser()
 {
     if (!m_apiClient) {

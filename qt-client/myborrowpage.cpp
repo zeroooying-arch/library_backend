@@ -151,6 +151,9 @@ void MyBorrowPage::handleRecordsReply(QNetworkReply *reply)
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401)
+        return;
+
     if (status == 0) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
         QMessageBox::warning(
@@ -328,6 +331,11 @@ void MyBorrowPage::handleRenewReply(QNetworkReply *reply,
             button->setText(QStringLiteral("续借"));
         }
     };
+
+    if (status == 401) {
+        restoreButton();
+        return;
+    }
 
     if (status == 0) {
         restoreButton();

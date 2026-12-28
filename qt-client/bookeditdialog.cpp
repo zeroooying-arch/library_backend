@@ -280,6 +280,11 @@ void BookEditDialog::handleSaveReply(QNetworkReply *reply)
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401) {
+        reject();
+        return;
+    }
+
     auto restoreSaveButton = [this]() {
         if (m_saveButton) {
             m_saveButton->setEnabled(true);

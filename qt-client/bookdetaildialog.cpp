@@ -108,6 +108,11 @@ void BookDetailDialog::handleBookReply(QNetworkReply *reply)
     const QString errorText = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401) {
+        reject();
+        return;
+    }
+
     if (status == 0) {
         QMessageBox::warning(
             this,
@@ -251,6 +256,11 @@ void BookDetailDialog::handleBorrowReply(QNetworkReply *reply)
     const QByteArray payload = reply->readAll();
     const QString errorText = reply->errorString();
     reply->deleteLater();
+
+    if (status == 401) {
+        reject();
+        return;
+    }
 
     auto restoreButton = [this]() {
         m_borrowButton->setEnabled(true);

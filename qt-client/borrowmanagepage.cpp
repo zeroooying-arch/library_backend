@@ -204,6 +204,9 @@ void BorrowManagePage::handleRecordsReply(QNetworkReply *reply)
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401)
+        return;
+
     if (status == 0) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
         showPlainMessage(
@@ -431,6 +434,11 @@ void BorrowManagePage::handleReturnReply(QNetworkReply *reply,
             button->setText(QStringLiteral("归还"));
         }
     };
+
+    if (status == 401) {
+        restoreButton();
+        return;
+    }
 
     if (status == 0) {
         restoreButton();

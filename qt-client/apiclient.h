@@ -32,12 +32,16 @@ public:
     QNetworkReply *put(const QString &path, const QJsonObject &body);
     QNetworkReply *del(const QString &path);
 
+    static bool isUnauthorized(QNetworkReply *reply);
+
 signals:
     void loginSucceeded(const QJsonObject &user);
     void loginFailed(const QString &message);
+    void sessionExpired();
 
 private:
     QNetworkRequest makeRequest(const QString &path) const;
+    void watchAuth(QNetworkReply *reply);
     void handleLoginReply(QNetworkReply *reply);
 
     QNetworkAccessManager *m_manager;

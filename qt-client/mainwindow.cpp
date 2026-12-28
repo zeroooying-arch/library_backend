@@ -5,6 +5,7 @@
 #include "readerwindow.h"
 #include "ui_mainwindow.h"
 
+#include <QApplication>
 #include <QMessageBox>
 #include <QPushButton>
 
@@ -21,6 +22,8 @@ MainWindow::MainWindow(QWidget *parent)
             this, &MainWindow::onLoginSucceeded);
     connect(m_apiClient, &ApiClient::loginFailed,
             this, &MainWindow::onLoginFailed);
+    connect(m_apiClient, &ApiClient::sessionExpired,
+            this, &MainWindow::onSessionExpired);
 }
 
 MainWindow::~MainWindow()
@@ -52,7 +55,8 @@ void MainWindow::onLoginSucceeded(const QJsonObject &user)
     const QString role = user.value(QStringLiteral("role")).toString();
 
     if (role == QLatin1String("reader")) {
-        if (!m_readerWindow) {
+        const bool newlyCreated = !m_readerWindow;
+        if (newlyCreated) {
             m_readerWindow = new ReaderWindow(m_apiClient);
             connect(m_readerWindow, &ReaderWindow::logoutRequested,
                     this, &MainWindow::onLogoutRequested);
@@ -61,6 +65,8 @@ void MainWindow::onLoginSucceeded(const QJsonObject &user)
             m_adminWindow->hide();
 
         m_readerWindow->refreshUser();
+        if (!newlyCreated)
+            m_readerWindow->reloadData();
         m_readerWindow->show();
         m_readerWindow->raise();
         m_readerWindow->activateWindow();
@@ -69,7 +75,8 @@ void MainWindow::onLoginSucceeded(const QJsonObject &user)
     }
 
     if (role == QLatin1String("admin")) {
-        if (!m_adminWindow) {
+        const bool newlyCreated = !m_adminWindow;
+        if (newlyCreated) {
             m_adminWindow = new AdminWindow(m_apiClient);
             connect(m_adminWindow, &AdminWindow::logoutRequested,
                     this, &MainWindow::onLogoutRequested);
@@ -78,6 +85,8 @@ void MainWindow::onLoginSucceeded(const QJsonObject &user)
             m_readerWindow->hide();
 
         m_adminWindow->refreshUser();
+        if (!newlyCreated)
+            m_adminWindow->reloadData();
         m_adminWindow->show();
         m_adminWindow->raise();
         m_adminWindow->activateWindow();
@@ -116,6 +125,27 @@ void MainWindow::onLogoutRequested()
         m_readerWindow->hide();
     if (m_adminWindow)
         m_adminWindow->hide();
+}
+
+void MainWindow::onSessionExpired()
+{
+    const QString username = ui->usernameEdit->text().trimmed();
+
+    // A modal dialog (for example BookDetailDialog) may be open while its
+    // request receives 401. Close it before bringing the login page back.
+    if (QWidget *modal = QApplication::activeModalWidget()) {
+        if (modal != this)
+            modal->close();
+    }
+
+    onLogoutRequested();
+    if (!username.isEmpty())
+        ui->usernameEdit->setText(username);
+    ui->passwordEdit->clear();
+    ui->passwordEdit->setFocus();
+
+    QMessageBox::warning(this, QStringLiteral("登录已过期"),
+                         QStringLiteral("登录状态已失效，请重新登录。"));
 }
 
 void MainWindow::setLoginBusy(bool busy)

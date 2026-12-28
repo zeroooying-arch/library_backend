@@ -16,6 +16,8 @@ ReaderWindow::ReaderWindow(ApiClient *apiClient, QWidget *parent)
     : QWidget(parent)
     , m_apiClient(apiClient)
     , m_welcomeLabel(new QLabel(this))
+    , m_bookBrowsePage(nullptr)
+    , m_myBorrowPage(nullptr)
 {
     setWindowTitle(QStringLiteral("图书馆管理系统 - 读者端"));
     setMinimumSize(900, 560);
@@ -45,12 +47,12 @@ ReaderWindow::ReaderWindow(ApiClient *apiClient, QWidget *parent)
     welcomeFont.setPointSize(15);
     m_welcomeLabel->setFont(welcomeFont);
 
-    auto *bookBrowsePage = new BookBrowsePage(m_apiClient, this);
+    m_bookBrowsePage = new BookBrowsePage(m_apiClient, this);
     m_myBorrowPage = new MyBorrowPage(m_apiClient, this);
 
     auto *tabs = new QTabWidget(this);
     tabs->setDocumentMode(true);
-    tabs->addTab(bookBrowsePage, QStringLiteral("图书浏览"));
+    tabs->addTab(m_bookBrowsePage, QStringLiteral("图书浏览"));
     tabs->addTab(m_myBorrowPage, QStringLiteral("我的借阅"));
 
     auto *rootLayout = new QVBoxLayout(this);
@@ -70,6 +72,14 @@ ReaderWindow::ReaderWindow(ApiClient *apiClient, QWidget *parent)
     });
 
     refreshUser();
+}
+
+void ReaderWindow::reloadData()
+{
+    if (m_bookBrowsePage)
+        m_bookBrowsePage->refresh();
+    if (m_myBorrowPage)
+        m_myBorrowPage->refresh();
 }
 
 void ReaderWindow::refreshUser()

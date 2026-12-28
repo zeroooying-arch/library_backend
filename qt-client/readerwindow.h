@@ -4,6 +4,7 @@
 #include <QWidget>
 
 class ApiClient;
+class BookBrowsePage;
 class MyBorrowPage;
 class QLabel;
 
@@ -13,6 +14,7 @@ class ReaderWindow : public QWidget
 
 public:
     explicit ReaderWindow(ApiClient *apiClient, QWidget *parent = nullptr);
+    void reloadData();
 
 public slots:
     void refreshUser();
@@ -23,6 +25,7 @@ signals:
 private:
     ApiClient *m_apiClient;
     QLabel *m_welcomeLabel;
+    BookBrowsePage *m_bookBrowsePage;
     MyBorrowPage *m_myBorrowPage;
 };
 

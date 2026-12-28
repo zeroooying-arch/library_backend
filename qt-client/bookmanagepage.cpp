@@ -262,6 +262,9 @@ void BookManagePage::handleBooksReply(QNetworkReply *reply)
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401)
+        return;
+
     if (status == 0) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
         QMessageBox::warning(
@@ -454,6 +457,9 @@ void BookManagePage::handleBookDetailReply(QNetworkReply *reply)
     const QString errorString = reply->errorString();
     reply->deleteLater();
 
+    if (status == 401)
+        return;
+
     if (status == 0) {
         QMessageBox::warning(
             this, QStringLiteral("加载图书详情失败"),
@@ -554,6 +560,11 @@ void BookManagePage::handleStatusReply(QNetworkReply *reply,
                                 : QStringLiteral("上架"));
         }
     };
+
+    if (status == 401) {
+        restoreButton();
+        return;
+    }
 
     if (status == 0) {
         restoreButton();

@@ -68,24 +68,57 @@ void ApiClient::login(const QString &username, const QString &password)
 
 QNetworkReply *ApiClient::get(const QString &path)
 {
-    return m_manager->get(makeRequest(path));
+    QNetworkReply *reply = m_manager->get(makeRequest(path));
+    watchAuth(reply);
+    return reply;
 }
 
 QNetworkReply *ApiClient::post(const QString &path, const QJsonObject &body)
 {
-    return m_manager->post(makeRequest(path),
-                           QJsonDocument(body).toJson(QJsonDocument::Compact));
+    QNetworkReply *reply = m_manager->post(
+        makeRequest(path), QJsonDocument(body).toJson(QJsonDocument::Compact));
+    watchAuth(reply);
+    return reply;
 }
 
 QNetworkReply *ApiClient::put(const QString &path, const QJsonObject &body)
 {
-    return m_manager->put(makeRequest(path),
-                          QJsonDocument(body).toJson(QJsonDocument::Compact));
+    QNetworkReply *reply = m_manager->put(
+        makeRequest(path), QJsonDocument(body).toJson(QJsonDocument::Compact));
+    watchAuth(reply);
+    return reply;
 }
 
 QNetworkReply *ApiClient::del(const QString &path)
 {
-    return m_manager->deleteResource(makeRequest(path));
+    QNetworkReply *reply = m_manager->deleteResource(makeRequest(path));
+    watchAuth(reply);
+    return reply;
+}
+
+bool ApiClient::isUnauthorized(QNetworkReply *reply)
+{
+    return reply
+           && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()
+                  == 401;
+}
+
+void ApiClient::watchAuth(QNetworkReply *reply)
+{
+    if (!reply)
+        return;
+
+    // All authenticated requests go through this single monitor. It runs
+    // before the page-level reply handler because it is connected first.
+    connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        if (!isUnauthorized(reply) || m_token.isEmpty())
+            return;
+
+        // Clear first so the other pending replies do not emit the same
+        // signal again, then let MainWindow bring the login page back.
+        clearSession();
+        emit sessionExpired();
+    });
 }
 
 QNetworkRequest ApiClient::makeRequest(const QString &path) const

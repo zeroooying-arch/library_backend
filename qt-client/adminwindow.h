@@ -15,6 +15,7 @@ class AdminWindow : public QWidget
 
 public:
     explicit AdminWindow(ApiClient *apiClient, QWidget *parent = nullptr);
+    void reloadData();
 
 public slots:
     void refreshUser();

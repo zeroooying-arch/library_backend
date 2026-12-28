@@ -19,6 +19,9 @@ class BookBrowsePage : public QWidget
 public:
     explicit BookBrowsePage(ApiClient *apiClient, QWidget *parent = nullptr);
 
+public slots:
+    void refresh();
+
 private:
     void loadCategories();
     void loadBooks(int page);

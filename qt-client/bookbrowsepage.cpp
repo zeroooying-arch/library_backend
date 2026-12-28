@@ -150,6 +150,11 @@ BookBrowsePage::BookBrowsePage(ApiClient *apiClient, QWidget *parent)
     loadCategories();
 }
 
+void BookBrowsePage::refresh()
+{
+    loadCategories();
+}
+
 void BookBrowsePage::loadCategories()
 {
     if (!m_apiClient)
@@ -170,6 +175,9 @@ void BookBrowsePage::handleCategoriesReply(QNetworkReply *reply)
     const QByteArray payload = reply->readAll();
     const QString errorText = reply->errorString();
     reply->deleteLater();
+
+    if (status == 401)
+        return;
 
     if (status == 0) {
         QMessageBox::warning(
@@ -278,6 +286,9 @@ void BookBrowsePage::handleBooksReply(QNetworkReply *reply)
     const QByteArray payload = reply->readAll();
     const QString errorText = reply->errorString();
     reply->deleteLater();
+
+    if (status == 401)
+        return;
 
     if (status == 0) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));

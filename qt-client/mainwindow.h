@@ -27,6 +27,7 @@ private slots:
     void onLoginSucceeded(const QJsonObject &user);
     void onLoginFailed(const QString &message);
     void onLogoutRequested();
+    void onSessionExpired();
 
 private:
     void setLoginBusy(bool busy);
