@@ -2,6 +2,7 @@
 #include "apiclient.h"
 #include "bookbrowsepage.h"
 #include "myborrowpage.h"
+#include "myoverduepage.h"
 #include "profiledialog.h"
 
 #include <QFont>
@@ -19,6 +20,7 @@ ReaderWindow::ReaderWindow(ApiClient *apiClient, QWidget *parent)
     , m_welcomeLabel(new QLabel(this))
     , m_bookBrowsePage(nullptr)
     , m_myBorrowPage(nullptr)
+    , m_myOverduePage(nullptr)
 {
     setWindowTitle(QStringLiteral("图书馆管理系统 - 读者端"));
     setMinimumSize(900, 560);
@@ -53,11 +55,13 @@ ReaderWindow::ReaderWindow(ApiClient *apiClient, QWidget *parent)
 
     m_bookBrowsePage = new BookBrowsePage(m_apiClient, this);
     m_myBorrowPage = new MyBorrowPage(m_apiClient, this);
+    m_myOverduePage = new MyOverduePage(m_apiClient, this);
 
     auto *tabs = new QTabWidget(this);
     tabs->setDocumentMode(true);
     tabs->addTab(m_bookBrowsePage, QStringLiteral("图书浏览"));
     tabs->addTab(m_myBorrowPage, QStringLiteral("我的借阅"));
+    tabs->addTab(m_myOverduePage, QStringLiteral("我的逾期"));
 
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(36, 28, 36, 28);
@@ -78,6 +82,8 @@ ReaderWindow::ReaderWindow(ApiClient *apiClient, QWidget *parent)
             this, [this, tabs](int index) {
         if (tabs->widget(index) == m_myBorrowPage)
             m_myBorrowPage->refresh();
+        else if (tabs->widget(index) == m_myOverduePage)
+            m_myOverduePage->refresh();
     });
 
     refreshUser();
@@ -89,6 +95,8 @@ void ReaderWindow::reloadData()
         m_bookBrowsePage->refresh();
     if (m_myBorrowPage)
         m_myBorrowPage->refresh();
+    if (m_myOverduePage)
+        m_myOverduePage->refresh();
 }
 
 void ReaderWindow::refreshUser()

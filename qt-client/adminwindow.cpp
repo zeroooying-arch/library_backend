@@ -3,6 +3,7 @@
 #include "bookmanagepage.h"
 #include "borrowmanagepage.h"
 #include "categorymanagepage.h"
+#include "overduemanagepage.h"
 #include "profiledialog.h"
 #include "readermanagepage.h"
 
@@ -23,6 +24,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     , m_categoryManagePage(nullptr)
     , m_borrowManagePage(nullptr)
     , m_readerManagePage(nullptr)
+    , m_overdueManagePage(nullptr)
 {
     setWindowTitle(QStringLiteral("图书馆管理系统 - 管理员端"));
     setMinimumSize(1080, 650);
@@ -59,6 +61,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     m_categoryManagePage = new CategoryManagePage(m_apiClient, this);
     m_borrowManagePage = new BorrowManagePage(m_apiClient, this);
     m_readerManagePage = new ReaderManagePage(m_apiClient, this);
+    m_overdueManagePage = new OverdueManagePage(m_apiClient, this);
 
     auto *tabs = new QTabWidget(this);
     tabs->setDocumentMode(true);
@@ -66,6 +69,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     tabs->addTab(m_categoryManagePage, QStringLiteral("分类管理"));
     tabs->addTab(m_borrowManagePage, QStringLiteral("借阅管理"));
     tabs->addTab(m_readerManagePage, QStringLiteral("读者管理"));
+    tabs->addTab(m_overdueManagePage, QStringLiteral("逾期管理"));
 
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(36, 28, 36, 28);
@@ -86,6 +90,12 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
             m_bookManagePage, &BookManagePage::refresh);
     connect(m_borrowManagePage, &BorrowManagePage::bookReturned,
             m_bookManagePage, &BookManagePage::refresh);
+    connect(m_borrowManagePage, &BorrowManagePage::bookReturned,
+            m_overdueManagePage, &OverdueManagePage::refresh);
+    connect(m_overdueManagePage, &OverdueManagePage::bookReturned,
+            m_bookManagePage, &BookManagePage::refresh);
+    connect(m_overdueManagePage, &OverdueManagePage::bookReturned,
+            m_borrowManagePage, &BorrowManagePage::refresh);
     connect(tabs, &QTabWidget::currentChanged,
             this, [this](int index) {
         if (index == 0)
@@ -96,6 +106,8 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
             m_borrowManagePage->refresh();
         else if (index == 3)
             m_readerManagePage->refresh();
+        else if (index == 4)
+            m_overdueManagePage->refresh();
     });
 
     refreshUser();
@@ -107,6 +119,7 @@ void AdminWindow::reloadData()
     m_categoryManagePage->refresh();
     m_borrowManagePage->refresh();
     m_readerManagePage->refresh();
+    m_overdueManagePage->refresh();
 }
 
 void AdminWindow::refreshUser()

@@ -27,6 +27,8 @@ qt_add_executable(LibraryClient
     profiledialog.h profiledialog.cpp
     readeditdialog.h readeditdialog.cpp
     readermanagepage.h readermanagepage.cpp
+    myoverduepage.h myoverduepage.cpp
+    overduemanagepage.h overduemanagepage.cpp
 )
 
 target_link_libraries(LibraryClient

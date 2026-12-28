@@ -6,6 +6,7 @@
 class ApiClient;
 class BookBrowsePage;
 class MyBorrowPage;
+class MyOverduePage;
 class QLabel;
 
 class ReaderWindow : public QWidget
@@ -28,6 +29,7 @@ private:
     QLabel *m_welcomeLabel;
     BookBrowsePage *m_bookBrowsePage;
     MyBorrowPage *m_myBorrowPage;
+    MyOverduePage *m_myOverduePage;
 };
 
 #endif // READERWINDOW_H

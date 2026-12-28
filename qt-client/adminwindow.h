@@ -7,6 +7,7 @@ class ApiClient;
 class BookManagePage;
 class BorrowManagePage;
 class CategoryManagePage;
+class OverdueManagePage;
 class QLabel;
 class ReaderManagePage;
 
@@ -32,6 +33,7 @@ private:
     CategoryManagePage *m_categoryManagePage;
     BorrowManagePage *m_borrowManagePage;
     ReaderManagePage *m_readerManagePage;
+    OverdueManagePage *m_overdueManagePage;
 };
 
 #endif // ADMINWINDOW_H
