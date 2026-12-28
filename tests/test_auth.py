@@ -169,3 +169,26 @@ def test_login_response_matches_login_schema(client):
     # created_at 来自数据库，应为非空的时间字符串
     assert isinstance(data.user.created_at, str)
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", data.user.created_at)
+
+
+def test_reader_rules_included_in_user_object(client):
+    """用户对象带上本人读者类型的借阅规则（个人信息页用）；管理员为 null。"""
+    token = login(client, "reader001", "123456").json()["data"]["token"]
+    user = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"}).json()["data"]
+    assert user["reader_type_code"] == "undergraduate"
+    assert user["max_borrow_count"] == 5
+    assert user["loan_days"] == 30
+    assert user["max_renew_count"] == 1
+
+    # 登录响应里的 user 与 /me 结构相同，同样带规则字段
+    login_user = login(client, "reader001", "123456").json()["data"]["user"]
+    assert login_user["max_borrow_count"] == 5
+    assert login_user["loan_days"] == 30
+    assert login_user["max_renew_count"] == 1
+
+    # 管理员没有读者类型 → 三个字段为 null
+    admin_token = login(client, "admin", "admin123").json()["data"]["token"]
+    admin = client.get("/api/auth/me", headers={"Authorization": f"Bearer {admin_token}"}).json()["data"]
+    assert admin["max_borrow_count"] is None
+    assert admin["loan_days"] is None
+    assert admin["max_renew_count"] is None

@@ -28,6 +28,10 @@ class UserOut(BaseModel):
     reader_type_id: Optional[int] = None
     reader_type_code: Optional[str] = None
     reader_type_name: Optional[str] = None
+    # 该读者类型的借阅规则（来自 reader_types 表；管理员没有读者类型，均为 None）
+    max_borrow_count: Optional[int] = None
+    loan_days: Optional[int] = None
+    max_renew_count: Optional[int] = None
     phone: Optional[str] = None
     email: Optional[str] = None
     status: str
