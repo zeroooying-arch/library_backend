@@ -46,6 +46,8 @@ pip install -r requirements.txt
 
 # 2. 配置数据库：复制 .env.example 为 .env，填自己的 MySQL 密码
 #    （数据库和 5 张表由 C 的建表 SQL + 初始化 SQL 创建）
+#    DATABASE_URL 和 JWT_SECRET_KEY 是必填项（无默认值），不配置启动会直接报错；
+#    JWT 密钥按 .env.example 里的命令生成随机字符串填入
 
 # 3. 启动服务
 uvicorn main:app --reload

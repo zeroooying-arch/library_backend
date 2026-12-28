@@ -148,3 +148,24 @@ def test_change_password_flow(client):
     # 旧密码不能再登录，新密码可以
     assert login(client, "reader001", "123456").status_code == 400
     assert login(client, "reader001", "654321").status_code == 200
+
+
+def test_login_response_matches_login_schema(client):
+    """登录响应的 data 能被 LoginData Schema 完整校验；字段名保持 token 不变。"""
+    import re
+
+    from schemas.auth import LoginData
+
+    resp = login(client, "reader001", "123456")
+    assert resp.status_code == 200
+    raw = resp.json()["data"]
+    assert "token" in raw and "access_token" not in raw  # Qt 端约定：字段名是 token
+
+    data = LoginData.model_validate(raw)
+    assert data.token == raw["token"]
+    assert data.token_type == "Bearer"
+    assert data.expires_in == 86400
+    assert data.user.username == "reader001"
+    # created_at 来自数据库，应为非空的时间字符串
+    assert isinstance(data.user.created_at, str)
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", data.user.created_at)

@@ -14,7 +14,12 @@ class LoginRequest(BaseModel):
 
 
 class UserOut(BaseModel):
-    """用户输出对象（文档 7.0），永不含 password_hash。"""
+    """用户输出对象（文档 7.0），永不含 password_hash。
+
+    created_at 声明为 Optional[str]：SQLAlchemy 模型里是 NOT NULL，
+    但 C 的字段说明只写了"默认当前时间"、未明确 NOT NULL，且正式的建表 SQL 不在本仓库，
+    所以保守按可空处理（转换函数在值为空时返回 None，与现有接口行为一致）。
+    """
 
     user_id: int
     username: str
@@ -26,7 +31,20 @@ class UserOut(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     status: str
-    created_at: str
+    created_at: Optional[str] = None
+
+
+class LoginData(BaseModel):
+    """POST /api/auth/login 成功时 data 的结构（接口文档 2.1）。
+
+    字段名 token 与接口文档 V2.1、现有返回值和 Qt 端约定保持一致，
+    不要改成 access_token。
+    """
+
+    token: str
+    token_type: str
+    expires_in: int
+    user: UserOut
 
 
 class ChangePasswordRequest(BaseModel):

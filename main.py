@@ -5,11 +5,15 @@ FastAPI 应用入口。
 1. 创建 FastAPI 实例（Swagger 文档在 /docs）。
 2. 全局异常处理：把 HTTPException、参数校验错误、未知异常全部包装成
    统一格式 {"code": ..., "message": ..., "data": null}（接口文档 1.4 / 1.5）。
+   未知异常（500）会把完整堆栈写入服务端日志便于排查，但响应体只返回固定文案，
+   不向客户端泄露堆栈、SQL、数据库密码等内部信息。
 3. 注册 CORS 与各模块路由。
 
 当前已实现：登录认证模块（/api/auth/*）。
 后续按接口文档顺序注册：categories、books、borrow、users、stats、reservation（二期）。
 """
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +21,15 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from routers import auth
+
+logger = logging.getLogger(__name__)
+
+# 如果运行环境（如 uvicorn）还没有配置日志，给一个基础控制台输出，保证 500 堆栈能看到
+if not logging.getLogger().handlers:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    )
 
 app = FastAPI(
     title="图书管理系统 API",
@@ -38,6 +51,14 @@ app.add_middleware(
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     """业务代码 raise HTTPException(状态码, 提示语) 时，统一包装成响应格式。"""
+    # 只记录 5xx 的 HTTPException（业务主动抛出的 4xx 属于正常流程，不刷日志）；
+    # 只记方法、路径、detail，不记请求体/请求头（可能含密码、Token）
+    if exc.status_code >= 500:
+        logger.error(
+            "HTTP %s %s %s -> %s",
+            exc.status_code, request.method, request.url.path, exc.detail,
+            exc_info=(type(exc), exc, exc.__traceback__),
+        )
     return JSONResponse(
         status_code=exc.status_code,
         content={"code": exc.status_code, "message": str(exc.detail), "data": None},
@@ -57,7 +78,13 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(Exception)
 async def generic_exception_handler(request: Request, exc: Exception):
-    """兜底异常 → 500，不把内部报错细节返回给前端。"""
+    """兜底异常 → 500：堆栈写入服务端日志；响应只返回固定文案，不泄露内部信息。"""
+    # 只记方法、路径和异常堆栈，不记请求体/请求头，避免把密码、JWT Token 写进日志
+    logger.error(
+        "未处理异常：%s %s",
+        request.method, request.url.path,
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
     return JSONResponse(
         status_code=500,
         content={"code": 500, "message": "服务器内部错误", "data": None},

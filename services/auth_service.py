@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from config import settings
 from database import get_db
 from models.user import User
+from schemas.auth import LoginData, UserOut
 
 
 # ---------------------------------------------------------------- 密码哈希
@@ -60,40 +61,41 @@ def decode_access_token(token: str) -> dict:
 
 # ---------------------------------------------------------------- 用户输出
 
-def user_to_dict(user: User) -> dict:
-    """把 User ORM 对象转成接口返回的用户字典（对应 schemas/auth.py 的 UserOut）。"""
+def user_to_out(user: User) -> UserOut:
+    """把 User ORM 对象转成接口用的 UserOut（字段定义只在 schemas/auth.py 一处维护）。"""
     reader_type = user.reader_type  # 管理员为 None
-    return {
-        "user_id": user.user_id,
-        "username": user.username,
-        "real_name": user.real_name,
-        "role": user.role,
-        "reader_type_id": user.reader_type_id,
-        "reader_type_code": reader_type.type_code if reader_type else None,
-        "reader_type_name": reader_type.type_name if reader_type else None,
-        "phone": user.phone,
-        "email": user.email,
-        "status": user.status,
-        "created_at": user.created_at.strftime("%Y-%m-%d %H:%M:%S") if user.created_at else None,
-    }
+    return UserOut(
+        user_id=user.user_id,
+        username=user.username,
+        real_name=user.real_name,
+        role=user.role,
+        reader_type_id=user.reader_type_id,
+        reader_type_code=reader_type.type_code if reader_type else None,
+        reader_type_name=reader_type.type_name if reader_type else None,
+        phone=user.phone,
+        email=user.email,
+        status=user.status,
+        # 数据库里 created_at 按模型声明非空；万一为空也保持原有行为返回 null（字段已声明 Optional）
+        created_at=user.created_at.strftime("%Y-%m-%d %H:%M:%S") if user.created_at else None,
+    )
 
 
 # ---------------------------------------------------------------- 登录 / 改密
 
-def login(db: Session, username: str, password: str) -> dict:
-    """校验账号密码，成功返回 {token, token_type, expires_in, user}。"""
+def login(db: Session, username: str, password: str) -> LoginData:
+    """校验账号密码，成功返回 LoginData（含 token、token_type、expires_in、user）。"""
     user = db.scalars(select(User).where(User.username == username)).first()
     # 账号不存在和密码错误用同一句提示，避免暴露"账号是否存在"
     if user is None or not verify_password(password, user.password_hash):
         raise HTTPException(status_code=400, detail="账号或密码错误")
     if user.status != "active":
         raise HTTPException(status_code=403, detail="账号已被停用，请联系管理员")
-    return {
-        "token": create_access_token(user),
-        "token_type": "Bearer",
-        "expires_in": settings.JWT_EXPIRE_MINUTES * 60,
-        "user": user_to_dict(user),
-    }
+    return LoginData(
+        token=create_access_token(user),
+        token_type="Bearer",
+        expires_in=settings.JWT_EXPIRE_MINUTES * 60,
+        user=user_to_out(user),
+    )
 
 
 def change_password(db: Session, user: User, old_password: str, new_password: str) -> None:

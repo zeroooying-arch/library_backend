@@ -13,7 +13,15 @@ library 库，C 建好的表和初始化数据会被清空，所以库名不以 
 """
 import os
 
-from config import settings
+# config.py 里的 DATABASE_URL / JWT_SECRET_KEY 是必填项（没有默认值）。
+# 这里在导入 config 之前先用 setdefault 给测试兜底：
+# - 没配 .env、没设环境变量时，测试用 SQLite + 测试密钥也能跑；
+# - setdefault 不会覆盖已有的环境变量；由于环境变量优先级高于 .env，
+#   即使 .env 里配了正式库，测试也只会连 SQLite 或 TEST_DATABASE_URL 指定的测试库。
+os.environ.setdefault("DATABASE_URL", "sqlite:///./tests/test_auth.db")
+os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key")
+
+from config import settings  # noqa: E402
 
 
 def _check_test_db_name(url: str) -> None:
