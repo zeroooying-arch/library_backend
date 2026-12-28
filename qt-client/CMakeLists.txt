@@ -23,6 +23,7 @@ qt_add_executable(LibraryClient
     bookmanagepage.h bookmanagepage.cpp
     bookeditdialog.h bookeditdialog.cpp
     categorymanagepage.h categorymanagepage.cpp
+    borrowmanagepage.h borrowmanagepage.cpp
 )
 
 target_link_libraries(LibraryClient

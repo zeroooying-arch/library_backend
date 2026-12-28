@@ -1,6 +1,7 @@
 #include "adminwindow.h"
 #include "apiclient.h"
 #include "bookmanagepage.h"
+#include "borrowmanagepage.h"
 #include "categorymanagepage.h"
 
 #include <QFont>
@@ -18,10 +19,11 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     , m_welcomeLabel(new QLabel(this))
     , m_bookManagePage(nullptr)
     , m_categoryManagePage(nullptr)
+    , m_borrowManagePage(nullptr)
 {
     setWindowTitle(QStringLiteral("图书馆管理系统 - 管理员端"));
-    setMinimumSize(1000, 600);
-    resize(1180, 720);
+    setMinimumSize(1080, 650);
+    resize(1240, 760);
 
     auto *titleLabel = new QLabel(QStringLiteral("管理员端"), this);
     QFont titleFont = titleLabel->font();
@@ -49,11 +51,13 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
 
     m_bookManagePage = new BookManagePage(m_apiClient, this);
     m_categoryManagePage = new CategoryManagePage(m_apiClient, this);
+    m_borrowManagePage = new BorrowManagePage(m_apiClient, this);
 
     auto *tabs = new QTabWidget(this);
     tabs->setDocumentMode(true);
     tabs->addTab(m_bookManagePage, QStringLiteral("图书管理"));
     tabs->addTab(m_categoryManagePage, QStringLiteral("分类管理"));
+    tabs->addTab(m_borrowManagePage, QStringLiteral("借阅管理"));
 
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(36, 28, 36, 28);
@@ -67,6 +71,17 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
             this, &AdminWindow::logoutRequested);
     connect(m_categoryManagePage, &CategoryManagePage::categoriesChanged,
             m_bookManagePage, &BookManagePage::refresh);
+    connect(m_borrowManagePage, &BorrowManagePage::bookReturned,
+            m_bookManagePage, &BookManagePage::refresh);
+    connect(tabs, &QTabWidget::currentChanged,
+            this, [this](int index) {
+        if (index == 0)
+            m_bookManagePage->refresh();
+        else if (index == 1)
+            m_categoryManagePage->refresh();
+        else if (index == 2)
+            m_borrowManagePage->refresh();
+    });
 
     refreshUser();
 }

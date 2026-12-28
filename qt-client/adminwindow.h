@@ -5,6 +5,7 @@
 
 class ApiClient;
 class BookManagePage;
+class BorrowManagePage;
 class CategoryManagePage;
 class QLabel;
 
@@ -26,6 +27,7 @@ private:
     QLabel *m_welcomeLabel;
     BookManagePage *m_bookManagePage;
     CategoryManagePage *m_categoryManagePage;
+    BorrowManagePage *m_borrowManagePage;
 };
 
 #endif // ADMINWINDOW_H
