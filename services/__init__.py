@@ -5,7 +5,7 @@
 - reader_type_service.py 读者类型规则查询                        （已实现，B）
 - category_service.py    分类管理                                （已实现，B）
 - book_service.py        图书管理、库存校验                      （已实现，B）
-- borrow_service.py      借阅/归还/续借/逾期（重点：事务与库存一致性）（待实现，B）
+- borrow_service.py      借阅/归还/续借/逾期（重点：事务与库存一致性）（已实现，B）
 - user_service.py        读者管理                                （已实现，C）
 - stats_service.py       统计查询                                （已实现，C）
 - reservation_service.py 预约                                    （二期）

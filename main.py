@@ -9,8 +9,8 @@ FastAPI 应用入口。
    不向客户端泄露堆栈、SQL、数据库密码等内部信息。
 3. 注册 CORS 与各模块路由。
 
-当前已注册：登录认证、读者类型、图书分类、图书管理、读者账户管理（C）、统计（C）。
-其他模块由 B 按开发进度继续注册；预约模块为二期。
+当前已注册：登录认证、读者类型、图书分类、图书管理、借阅与逾期、读者账户管理（C）、统计（C）。
+预约模块为二期。
 """
 import logging
 
@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from routers import auth, books, categories, reader_types, stats, users
+from routers import auth, books, borrow, categories, reader_types, stats, users
 
 logger = logging.getLogger(__name__)
 
@@ -103,5 +103,7 @@ app.include_router(auth.router)
 app.include_router(reader_types.router)
 app.include_router(categories.router)
 app.include_router(books.router)
+app.include_router(borrow.router)
+app.include_router(borrow.overdue_router)
 app.include_router(users.router)
 app.include_router(stats.router)
