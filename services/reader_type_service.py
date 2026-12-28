@@ -1,4 +1,9 @@
-"""读者类型规则查询（接口文档 2.4）。借阅规则统一从 reader_types 表读取，不在代码里写死。"""
+"""
+读者类型规则查询（接口文档 2.4）。借阅规则统一从 reader_types 表读取，不在代码里写死。
+
+已实现功能：
+- list_reader_types：查询全部读者类型及借阅规则（按 reader_type_id 升序）
+"""
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 

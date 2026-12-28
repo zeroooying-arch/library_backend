@@ -1,9 +1,16 @@
-"""统计查询业务逻辑。
+"""
+统计查询业务逻辑（C 负责，接口文档 8.1 ~ 8.4，MySQL 8 方言参数化 SQL）。
 
-统计查询使用 SQLAlchemy text 执行参数化 SQL：
-当前压缩包中的 Book / Category / BorrowRecord ORM 文件仍是占位文件，
-因此这里不依赖尚未实现的 ORM 类；查询字段严格按 API 文档与五张表结构约定。
-数据库目标为 MySQL 8。
+已实现功能：
+- get_overview：首页统计（图书种类数 / 馆藏总册数 / 当前可借册数 / 当前借阅数 / 读者总数 / 逾期记录数）
+- get_borrow_trend：借阅趋势（period=day/month，支持 start_date / end_date，无数据补 0）
+- get_category_statistics：各分类的图书种类数与馆藏册数
+- get_popular_books：热门图书排行（按历史借阅次数降序）
+
+内部辅助：_month_start / _shift_month / _buckets（日期分桶）
+
+说明：统计查询使用 SQLAlchemy text 执行参数化 SQL，不依赖 Book / Category / BorrowRecord ORM 类；
+查询字段严格按 API 文档与五张表结构约定。
 """
 from calendar import monthrange
 from datetime import date, timedelta

@@ -1,1 +1,6 @@
-"""reservation_service：业务逻辑占位文件，职责见 services/__init__.py。"""
+"""
+预约业务逻辑（接口文档第九章，二期暂缓）。
+
+已实现功能：
+- 暂无（二期，待 C 新增 reservations 表后实现）
+"""

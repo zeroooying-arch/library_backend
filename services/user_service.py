@@ -1,4 +1,17 @@
-"""读者账户管理业务逻辑。"""
+"""
+读者账户管理业务逻辑（C 负责，接口文档 7.1 ~ 7.6）。
+
+已实现功能：
+- user_to_dict：User ORM → 读者输出字典（不含 password_hash）
+- list_readers：读者列表（关键词 / 读者类型 / 状态筛选 + 分页）
+- get_reader：读者详情
+- create_reader：添加读者（账号唯一、密码哈希、role 固定 reader、默认 active）
+- update_reader：修改读者信息（姓名 / 电话 / 邮箱 / 读者类型，部分更新）
+- update_reader_status：启用 / 禁用读者账户
+- reset_reader_password：重置读者密码
+
+内部辅助：_reader_type_by_id / _reader_type_by_code / _get_reader_or_404
+"""
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session

@@ -1,6 +1,13 @@
 """
 图书分类业务逻辑（接口文档 3.1 ~ 3.4）。
 
+已实现功能：
+- category_to_out：Category ORM → CategoryOut
+- list_categories：查询全部分类（按 category_id 升序，不分页）
+- create_category：添加分类（名称必填、非空、唯一）
+- update_category：修改分类（部分更新；名称非空、唯一，可传 null 清空描述）
+- delete_category：删除分类（分类下仍有图书时拒绝）
+
 规则（已确认）：
 - 分类名称必填、去首尾空格后非空、全局唯一（重复 → 400 "分类名称已存在"）；
 - 分类下仍有图书（含已下架图书，它们仍属于该分类）时不能删除

@@ -1,11 +1,14 @@
 """
-认证业务逻辑：
+认证业务逻辑。
 
-- 密码哈希与校验（bcrypt，对应接口文档 1.7）
-- JWT 生成与解析（HS256，24 小时有效）
-- 登录校验（文档 2.1）
-- 修改密码（文档 2.3）
-- FastAPI 依赖 get_current_user / require_admin：从请求头取 Token → 解析 → 查用户
+已实现功能：
+- hash_password / verify_password：bcrypt 密码哈希与校验（文档 1.7）
+- create_access_token / decode_access_token：JWT 生成与解析（HS256，24 小时有效）
+- user_to_out：User ORM → UserOut（含读者类型及借阅规则字段 max_borrow_count / loan_days / max_renew_count）
+- login：登录校验（账号密码、停用检查），返回 LoginData（文档 2.1）
+- change_password：修改密码（验证原密码、新旧不能相同，文档 2.3）
+- get_current_user：FastAPI 鉴权依赖（解析 Authorization: Bearer <token>；无效 401、停用 403）
+- require_admin：FastAPI 鉴权依赖（要求管理员角色，否则 403）
 
 出错时统一 raise HTTPException(状态码, 提示语)，
 由 main.py 的全局异常处理器包装成 {"code": ..., "message": ..., "data": null}。
