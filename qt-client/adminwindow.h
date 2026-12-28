@@ -8,6 +8,7 @@ class BookManagePage;
 class BorrowManagePage;
 class CategoryManagePage;
 class QLabel;
+class ReaderManagePage;
 
 class AdminWindow : public QWidget
 {
@@ -30,6 +31,7 @@ private:
     BookManagePage *m_bookManagePage;
     CategoryManagePage *m_categoryManagePage;
     BorrowManagePage *m_borrowManagePage;
+    ReaderManagePage *m_readerManagePage;
 };
 
 #endif // ADMINWINDOW_H

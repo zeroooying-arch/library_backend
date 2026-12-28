@@ -4,6 +4,7 @@
 #include "borrowmanagepage.h"
 #include "categorymanagepage.h"
 #include "profiledialog.h"
+#include "readermanagepage.h"
 
 #include <QFont>
 #include <QFrame>
@@ -21,6 +22,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     , m_bookManagePage(nullptr)
     , m_categoryManagePage(nullptr)
     , m_borrowManagePage(nullptr)
+    , m_readerManagePage(nullptr)
 {
     setWindowTitle(QStringLiteral("图书馆管理系统 - 管理员端"));
     setMinimumSize(1080, 650);
@@ -56,12 +58,14 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     m_bookManagePage = new BookManagePage(m_apiClient, this);
     m_categoryManagePage = new CategoryManagePage(m_apiClient, this);
     m_borrowManagePage = new BorrowManagePage(m_apiClient, this);
+    m_readerManagePage = new ReaderManagePage(m_apiClient, this);
 
     auto *tabs = new QTabWidget(this);
     tabs->setDocumentMode(true);
     tabs->addTab(m_bookManagePage, QStringLiteral("图书管理"));
     tabs->addTab(m_categoryManagePage, QStringLiteral("分类管理"));
     tabs->addTab(m_borrowManagePage, QStringLiteral("借阅管理"));
+    tabs->addTab(m_readerManagePage, QStringLiteral("读者管理"));
 
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(36, 28, 36, 28);
@@ -90,6 +94,8 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
             m_categoryManagePage->refresh();
         else if (index == 2)
             m_borrowManagePage->refresh();
+        else if (index == 3)
+            m_readerManagePage->refresh();
     });
 
     refreshUser();
@@ -100,6 +106,7 @@ void AdminWindow::reloadData()
     m_bookManagePage->refresh();
     m_categoryManagePage->refresh();
     m_borrowManagePage->refresh();
+    m_readerManagePage->refresh();
 }
 
 void AdminWindow::refreshUser()
