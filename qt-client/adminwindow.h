@@ -10,6 +10,7 @@ class CategoryManagePage;
 class OverdueManagePage;
 class QLabel;
 class ReaderManagePage;
+class StatisticsPage;
 
 class AdminWindow : public QWidget
 {
@@ -34,6 +35,7 @@ private:
     BorrowManagePage *m_borrowManagePage;
     ReaderManagePage *m_readerManagePage;
     OverdueManagePage *m_overdueManagePage;
+    StatisticsPage *m_statisticsPage;
 };
 
 #endif // ADMINWINDOW_H

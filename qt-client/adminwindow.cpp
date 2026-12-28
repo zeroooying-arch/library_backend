@@ -6,6 +6,7 @@
 #include "overduemanagepage.h"
 #include "profiledialog.h"
 #include "readermanagepage.h"
+#include "statisticspage.h"
 
 #include <QFont>
 #include <QFrame>
@@ -25,6 +26,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     , m_borrowManagePage(nullptr)
     , m_readerManagePage(nullptr)
     , m_overdueManagePage(nullptr)
+    , m_statisticsPage(nullptr)
 {
     setWindowTitle(QStringLiteral("图书馆管理系统 - 管理员端"));
     setMinimumSize(1080, 650);
@@ -62,6 +64,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     m_borrowManagePage = new BorrowManagePage(m_apiClient, this);
     m_readerManagePage = new ReaderManagePage(m_apiClient, this);
     m_overdueManagePage = new OverdueManagePage(m_apiClient, this);
+    m_statisticsPage = new StatisticsPage(m_apiClient, this);
 
     auto *tabs = new QTabWidget(this);
     tabs->setDocumentMode(true);
@@ -70,6 +73,7 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     tabs->addTab(m_borrowManagePage, QStringLiteral("借阅管理"));
     tabs->addTab(m_readerManagePage, QStringLiteral("读者管理"));
     tabs->addTab(m_overdueManagePage, QStringLiteral("逾期管理"));
+    tabs->addTab(m_statisticsPage, QStringLiteral("统计概览"));
 
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(36, 28, 36, 28);
@@ -108,6 +112,8 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
             m_readerManagePage->refresh();
         else if (index == 4)
             m_overdueManagePage->refresh();
+        else if (index == 5)
+            m_statisticsPage->refresh();
     });
 
     refreshUser();
@@ -120,6 +126,7 @@ void AdminWindow::reloadData()
     m_borrowManagePage->refresh();
     m_readerManagePage->refresh();
     m_overdueManagePage->refresh();
+    m_statisticsPage->refresh();
 }
 
 void AdminWindow::refreshUser()

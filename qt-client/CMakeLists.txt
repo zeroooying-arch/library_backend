@@ -29,6 +29,7 @@ qt_add_executable(LibraryClient
     readermanagepage.h readermanagepage.cpp
     myoverduepage.h myoverduepage.cpp
     overduemanagepage.h overduemanagepage.cpp
+    statisticspage.h statisticspage.cpp
 )
 
 target_link_libraries(LibraryClient
