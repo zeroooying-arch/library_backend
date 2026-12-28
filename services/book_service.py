@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from models.book import Book
 from models.category import Category
-from schemas.book import BookCreate, BookDetailOut, BookListItem, BookUpdate
+from schemas.book import BookCreate, BookDetailOut, BookListItem, BookListPage, BookUpdate
 
 
 # ---------------------------------------------------------------- ORM → 输出对象
@@ -94,7 +94,7 @@ def list_books(
     page: int = 1,
     page_size: int = 10,
     is_admin: bool = False,
-) -> dict:
+) -> BookListPage:
     """图书列表。
 
     - keyword：模糊匹配 书名 / 作者 / ISBN / 出版社；
@@ -126,12 +126,12 @@ def list_books(
     books = db.scalars(
         stmt.order_by(Book.book_id.asc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
-    return {
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "items": [book_to_list_item(book) for book in books],
-    }
+    return BookListPage(
+        total=total,
+        page=page,
+        page_size=page_size,
+        items=[book_to_list_item(book) for book in books],
+    )
 
 
 def get_book(db: Session, book_id: int, is_admin: bool = False) -> BookDetailOut:
