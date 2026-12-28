@@ -4,15 +4,15 @@ from sqlalchemy.orm import Session
 
 from database import get_db
 from models.user import User
-from schemas.common import ok
-from schemas.user import ReaderCreate, ReaderPasswordReset, ReaderStatusUpdate, ReaderUpdate
+from schemas.common import ApiResponse, ok
+from schemas.user import ReaderCreate, ReaderListPage, ReaderPasswordReset, ReaderStatusUpdate, ReaderUpdate, ReaderUserOut
 from services import user_service
 from services.auth_service import require_admin
 
 router = APIRouter(prefix="/api/users/readers", tags=["读者账户管理"])
 
 
-@router.get("", summary="查询读者列表")
+@router.get("", summary="查询读者列表", response_model=ApiResponse[ReaderListPage])
 def list_readers(
     keyword: str | None = Query(default=None, max_length=100),
     reader_type_id: int | None = Query(default=None, gt=0),
@@ -29,7 +29,7 @@ def list_readers(
     return ok(data, "查询成功")
 
 
-@router.get("/{user_id}", summary="查询读者详情")
+@router.get("/{user_id}", summary="查询读者详情", response_model=ApiResponse[ReaderUserOut])
 def get_reader(
     user_id: int,
     admin: User = Depends(require_admin),
@@ -38,7 +38,7 @@ def get_reader(
     return ok(user_service.get_reader(db, user_id), "查询成功")
 
 
-@router.post("", summary="添加读者")
+@router.post("", summary="添加读者", response_model=ApiResponse[ReaderUserOut])
 def create_reader(
     body: ReaderCreate,
     admin: User = Depends(require_admin),
@@ -47,7 +47,7 @@ def create_reader(
     return ok(user_service.create_reader(db, body), "添加成功")
 
 
-@router.put("/{user_id}", summary="修改读者信息")
+@router.put("/{user_id}", summary="修改读者信息", response_model=ApiResponse[ReaderUserOut])
 def update_reader(
     user_id: int,
     body: ReaderUpdate,
@@ -57,7 +57,7 @@ def update_reader(
     return ok(user_service.update_reader(db, user_id, body), "修改成功")
 
 
-@router.put("/{user_id}/status", summary="启用或禁用读者账户")
+@router.put("/{user_id}/status", summary="启用或禁用读者账户", response_model=ApiResponse[ReaderUserOut])
 def update_reader_status(
     user_id: int,
     body: ReaderStatusUpdate,
@@ -67,7 +67,7 @@ def update_reader_status(
     return ok(user_service.update_reader_status(db, user_id, body.status), "状态修改成功")
 
 
-@router.put("/{user_id}/reset-password", summary="重置读者密码")
+@router.put("/{user_id}/reset-password", summary="重置读者密码", response_model=ApiResponse[None])
 def reset_reader_password(
     user_id: int,
     body: ReaderPasswordReset,

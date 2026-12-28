@@ -4,8 +4,12 @@ from typing import Optional, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-class UserOut(BaseModel):
-    """统一用户输出；严禁包含 password_hash。"""
+class ReaderUserOut(BaseModel):
+    """读者管理接口的用户输出（C 原版 UserOut 的 11 个字段，严禁包含 password_hash）。
+
+    类名用 ReaderUserOut：避免与 schemas/auth.py 的 UserOut 在 OpenAPI 文档里重名
+    （字段与原 UserOut 完全一致，改名不影响任何 JSON 输出）。
+    """
     user_id: int
     username: str
     real_name: str
@@ -17,6 +21,14 @@ class UserOut(BaseModel):
     email: Optional[str] = None
     status: str
     created_at: str
+
+
+class ReaderListPage(BaseModel):
+    """GET /api/users/readers 分页 data（文档 7.1）。"""
+    total: int
+    page: int
+    page_size: int
+    items: list[ReaderUserOut]
 
 
 class ReaderCreate(BaseModel):

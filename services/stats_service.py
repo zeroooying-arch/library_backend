@@ -19,8 +19,15 @@ from fastapi import HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from schemas.stats import (
+    BorrowTrendItem,
+    CategoryStatisticsItem,
+    PopularBookItem,
+    StatisticsOverview,
+)
 
-def get_overview(db: Session) -> dict:
+
+def get_overview(db: Session) -> StatisticsOverview:
     sql = text("""
         SELECT
             (SELECT COUNT(*) FROM books) AS book_count,
@@ -35,7 +42,7 @@ def get_overview(db: Session) -> dict:
               WHERE status = 'borrowing' AND due_date < CURRENT_DATE()) AS overdue_count
     """)
     row = db.execute(sql).mappings().one()
-    return {key: int(value or 0) for key, value in row.items()}
+    return StatisticsOverview(**{key: int(value or 0) for key, value in row.items()})
 
 
 def _month_start(value: date) -> date:
@@ -70,7 +77,7 @@ def get_borrow_trend(
     period: str = "day",
     start_date: date | None = None,
     end_date: date | None = None,
-) -> list[dict]:
+) -> list[BorrowTrendItem]:
     if period not in ("day", "month"):
         raise HTTPException(status_code=400, detail="period 只能是 day 或 month")
 
@@ -108,15 +115,15 @@ def get_borrow_trend(
     result = []
     for bucket_date in _buckets(start, end, period):
         key = bucket_date.strftime(fmt)
-        result.append({
-            "date": key,
-            "borrow_count": borrow_map.get(key, 0),
-            "return_count": return_map.get(key, 0),
-        })
+        result.append(BorrowTrendItem(
+            date=key,
+            borrow_count=borrow_map.get(key, 0),
+            return_count=return_map.get(key, 0),
+        ))
     return result
 
 
-def get_category_statistics(db: Session) -> list[dict]:
+def get_category_statistics(db: Session) -> list[CategoryStatisticsItem]:
     sql = text("""
         SELECT
             c.category_id,
@@ -129,15 +136,15 @@ def get_category_statistics(db: Session) -> list[dict]:
          ORDER BY book_count DESC, c.category_id ASC
     """)
     rows = db.execute(sql).mappings().all()
-    return [{
-        "category_id": int(row["category_id"]),
-        "category_name": row["category_name"],
-        "book_count": int(row["book_count"] or 0),
-        "total_stock": int(row["total_stock"] or 0),
-    } for row in rows]
+    return [CategoryStatisticsItem(
+        category_id=int(row["category_id"]),
+        category_name=row["category_name"],
+        book_count=int(row["book_count"] or 0),
+        total_stock=int(row["total_stock"] or 0),
+    ) for row in rows]
 
 
-def get_popular_books(db: Session, limit: int = 10) -> list[dict]:
+def get_popular_books(db: Session, limit: int = 10) -> list[PopularBookItem]:
     sql = text("""
         SELECT
             b.book_id,
@@ -153,10 +160,10 @@ def get_popular_books(db: Session, limit: int = 10) -> list[dict]:
          LIMIT :limit
     """)
     rows = db.execute(sql, {"limit": limit}).mappings().all()
-    return [{
-        "book_id": int(row["book_id"]),
-        "title": row["title"],
-        "author": row["author"],
-        "category_name": row["category_name"],
-        "borrow_count": int(row["borrow_count"] or 0),
-    } for row in rows]
+    return [PopularBookItem(
+        book_id=int(row["book_id"]),
+        title=row["title"],
+        author=row["author"],
+        category_name=row["category_name"],
+        borrow_count=int(row["borrow_count"] or 0),
+    ) for row in rows]
