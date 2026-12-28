@@ -60,6 +60,8 @@ void MainWindow::onLoginSucceeded(const QJsonObject &user)
             m_readerWindow = new ReaderWindow(m_apiClient);
             connect(m_readerWindow, &ReaderWindow::logoutRequested,
                     this, &MainWindow::onLogoutRequested);
+            connect(m_readerWindow, &ReaderWindow::passwordChanged,
+                    this, &MainWindow::onPasswordChanged);
         }
         if (m_adminWindow)
             m_adminWindow->hide();
@@ -80,6 +82,8 @@ void MainWindow::onLoginSucceeded(const QJsonObject &user)
             m_adminWindow = new AdminWindow(m_apiClient);
             connect(m_adminWindow, &AdminWindow::logoutRequested,
                     this, &MainWindow::onLogoutRequested);
+            connect(m_adminWindow, &AdminWindow::passwordChanged,
+                    this, &MainWindow::onPasswordChanged);
         }
         if (m_readerWindow)
             m_readerWindow->hide();
@@ -146,6 +150,16 @@ void MainWindow::onSessionExpired()
 
     QMessageBox::warning(this, QStringLiteral("登录已过期"),
                          QStringLiteral("登录状态已失效，请重新登录。"));
+}
+
+void MainWindow::onPasswordChanged()
+{
+    const QString username = ui->usernameEdit->text().trimmed();
+    onLogoutRequested();
+    if (!username.isEmpty())
+        ui->usernameEdit->setText(username);
+    ui->passwordEdit->clear();
+    ui->passwordEdit->setFocus();
 }
 
 void MainWindow::setLoginBusy(bool busy)

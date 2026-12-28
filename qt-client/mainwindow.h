@@ -28,6 +28,7 @@ private slots:
     void onLoginFailed(const QString &message);
     void onLogoutRequested();
     void onSessionExpired();
+    void onPasswordChanged();
 
 private:
     void setLoginBusy(bool busy);

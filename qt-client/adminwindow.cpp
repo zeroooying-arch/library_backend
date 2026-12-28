@@ -3,6 +3,7 @@
 #include "bookmanagepage.h"
 #include "borrowmanagepage.h"
 #include "categorymanagepage.h"
+#include "profiledialog.h"
 
 #include <QFont>
 #include <QFrame>
@@ -33,10 +34,13 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
 
     auto *logoutButton = new QPushButton(QStringLiteral("退出登录"), this);
     logoutButton->setMinimumWidth(120);
+    auto *profileButton = new QPushButton(QStringLiteral("个人中心"), this);
+    profileButton->setMinimumWidth(120);
 
     auto *headerLayout = new QHBoxLayout;
     headerLayout->addWidget(titleLabel);
     headerLayout->addStretch();
+    headerLayout->addWidget(profileButton);
     headerLayout->addWidget(logoutButton);
 
     auto *line = new QFrame(this);
@@ -69,6 +73,11 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
 
     connect(logoutButton, &QPushButton::clicked,
             this, &AdminWindow::logoutRequested);
+    connect(profileButton, &QPushButton::clicked, this, [this]() {
+        ProfileDialog dialog(m_apiClient, this);
+        if (dialog.exec() == QDialog::Accepted && dialog.passwordChanged())
+            emit passwordChanged();
+    });
     connect(m_categoryManagePage, &CategoryManagePage::categoriesChanged,
             m_bookManagePage, &BookManagePage::refresh);
     connect(m_borrowManagePage, &BorrowManagePage::bookReturned,

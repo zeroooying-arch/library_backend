@@ -21,6 +21,7 @@ public slots:
 
 signals:
     void logoutRequested();
+    void passwordChanged();
 
 private:
     ApiClient *m_apiClient;
