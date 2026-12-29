@@ -14,7 +14,8 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QPushButton>
-#include <QTabWidget>
+#include <QStackedWidget>
+#include <QTabBar>
 #include <QVBoxLayout>
 
 AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
@@ -28,36 +29,58 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     , m_overdueManagePage(nullptr)
     , m_statisticsPage(nullptr)
 {
-    setWindowTitle(QStringLiteral("图书馆管理系统 - 管理员端"));
+    setWindowTitle(QStringLiteral("Booknest书巢 - 管理员端"));
     setMinimumSize(1080, 650);
     resize(1240, 760);
 
-    auto *titleLabel = new QLabel(QStringLiteral("管理员端"), this);
+    auto *titleLabel = new QLabel(QStringLiteral("Booknest书巢"), this);
+    titleLabel->setObjectName(QStringLiteral("brandTitle"));
     QFont titleFont = titleLabel->font();
     titleFont.setPointSize(22);
     titleFont.setBold(true);
     titleLabel->setFont(titleFont);
 
+    auto *roleLabel = new QLabel(QStringLiteral("管理员端"), this);
+    roleLabel->setObjectName(QStringLiteral("roleBadge"));
+    roleLabel->setAlignment(Qt::AlignCenter);
+    roleLabel->setContentsMargins(10, 3, 10, 3);
+    QFont roleFont = roleLabel->font();
+    roleFont.setPointSize(9);
+    roleFont.setBold(true);
+    roleLabel->setFont(roleFont);
+
     auto *logoutButton = new QPushButton(QStringLiteral("退出登录"), this);
-    logoutButton->setMinimumWidth(120);
+    logoutButton->setMinimumWidth(110);
+
     auto *profileButton = new QPushButton(QStringLiteral("个人中心"), this);
-    profileButton->setMinimumWidth(120);
-
-    auto *headerLayout = new QHBoxLayout;
-    headerLayout->addWidget(titleLabel);
-    headerLayout->addStretch();
-    headerLayout->addWidget(profileButton);
-    headerLayout->addWidget(logoutButton);
-
-    auto *line = new QFrame(this);
-    line->setFrameShape(QFrame::HLine);
-    line->setFrameShadow(QFrame::Sunken);
+    profileButton->setObjectName(QStringLiteral("secondaryButton"));
+    profileButton->setMinimumWidth(110);
 
     m_welcomeLabel->setObjectName(QStringLiteral("welcomeLabel"));
-    m_welcomeLabel->setAlignment(Qt::AlignCenter);
+    m_welcomeLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     QFont welcomeFont = m_welcomeLabel->font();
-    welcomeFont.setPointSize(15);
+    welcomeFont.setPointSize(10);
     m_welcomeLabel->setFont(welcomeFont);
+
+    auto *brandRow = new QHBoxLayout;
+    brandRow->setSpacing(10);
+    brandRow->setContentsMargins(0, 0, 0, 0);
+    brandRow->addWidget(titleLabel);
+    brandRow->addWidget(roleLabel, 0, Qt::AlignVCenter);
+    brandRow->addStretch();
+
+    auto *brandLayout = new QVBoxLayout;
+    brandLayout->setSpacing(3);
+    brandLayout->setContentsMargins(0, 0, 0, 0);
+    brandLayout->addLayout(brandRow);
+    brandLayout->addWidget(m_welcomeLabel);
+
+    auto *headerLayout = new QHBoxLayout;
+    headerLayout->setContentsMargins(0, 0, 0, 0);
+    headerLayout->setSpacing(12);
+    headerLayout->addLayout(brandLayout, 1);
+    headerLayout->addWidget(profileButton);
+    headerLayout->addWidget(logoutButton);
 
     m_bookManagePage = new BookManagePage(m_apiClient, this);
     m_categoryManagePage = new CategoryManagePage(m_apiClient, this);
@@ -66,22 +89,55 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
     m_overdueManagePage = new OverdueManagePage(m_apiClient, this);
     m_statisticsPage = new StatisticsPage(m_apiClient, this);
 
-    auto *tabs = new QTabWidget(this);
+    auto *tabs = new QTabBar(this);
+    tabs->setObjectName(QStringLiteral("navTabs"));
     tabs->setDocumentMode(true);
-    tabs->addTab(m_bookManagePage, QStringLiteral("图书管理"));
-    tabs->addTab(m_categoryManagePage, QStringLiteral("分类管理"));
-    tabs->addTab(m_borrowManagePage, QStringLiteral("借阅管理"));
-    tabs->addTab(m_readerManagePage, QStringLiteral("读者管理"));
-    tabs->addTab(m_overdueManagePage, QStringLiteral("逾期管理"));
-    tabs->addTab(m_statisticsPage, QStringLiteral("统计概览"));
+    tabs->setDrawBase(false);
+    tabs->addTab(QStringLiteral("图书管理"));
+    tabs->addTab(QStringLiteral("分类管理"));
+    tabs->addTab(QStringLiteral("借阅管理"));
+    tabs->addTab(QStringLiteral("读者管理"));
+    tabs->addTab(QStringLiteral("逾期管理"));
+    tabs->addTab(QStringLiteral("统计概览"));
+
+    auto *stack = new QStackedWidget(this);
+    stack->setObjectName(QStringLiteral("pageStack"));
+    stack->addWidget(m_bookManagePage);
+    stack->addWidget(m_categoryManagePage);
+    stack->addWidget(m_borrowManagePage);
+    stack->addWidget(m_readerManagePage);
+    stack->addWidget(m_overdueManagePage);
+    stack->addWidget(m_statisticsPage);
+
+    auto *pageCard = new QFrame(this);
+    pageCard->setObjectName(QStringLiteral("pageCard"));
+    auto *cardLayout = new QVBoxLayout(pageCard);
+    cardLayout->setContentsMargins(18, 18, 18, 18);
+    cardLayout->setSpacing(0);
+    cardLayout->addWidget(stack, 1);
+
+    auto *hero = new QFrame(this);
+    hero->setObjectName(QStringLiteral("navHero"));
+    hero->setFixedHeight(230);
+
+    auto *heroLayout = new QVBoxLayout(hero);
+    heroLayout->setContentsMargins(40, 22, 40, 12);
+    heroLayout->setSpacing(10);
+    heroLayout->addLayout(headerLayout);
+    heroLayout->addStretch();
+    heroLayout->addWidget(tabs, 0, Qt::AlignLeft);
+
+    auto *contentWrap = new QWidget(this);
+    auto *contentLayout = new QVBoxLayout(contentWrap);
+    contentLayout->setContentsMargins(40, 14, 40, 24);
+    contentLayout->setSpacing(0);
+    contentLayout->addWidget(pageCard, 1);
 
     auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(36, 28, 36, 28);
-    rootLayout->setSpacing(18);
-    rootLayout->addLayout(headerLayout);
-    rootLayout->addWidget(line);
-    rootLayout->addWidget(m_welcomeLabel);
-    rootLayout->addWidget(tabs, 1);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(hero);
+    rootLayout->addWidget(contentWrap, 1);
 
     connect(logoutButton, &QPushButton::clicked,
             this, &AdminWindow::logoutRequested);
@@ -100,8 +156,9 @@ AdminWindow::AdminWindow(ApiClient *apiClient, QWidget *parent)
             m_bookManagePage, &BookManagePage::refresh);
     connect(m_overdueManagePage, &OverdueManagePage::bookReturned,
             m_borrowManagePage, &BorrowManagePage::refresh);
-    connect(tabs, &QTabWidget::currentChanged,
-            this, [this](int index) {
+    connect(tabs, &QTabBar::currentChanged,
+            this, [this, stack](int index) {
+        stack->setCurrentIndex(index);
         if (index == 0)
             m_bookManagePage->refresh();
         else if (index == 1)

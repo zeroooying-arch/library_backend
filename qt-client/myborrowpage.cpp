@@ -17,6 +17,8 @@
 #include <QTableWidget>
 #include <QUrlQuery>
 #include <QVBoxLayout>
+#include "statustagdelegate.h"
+#include "emptytablehelper.h"
 
 MyBorrowPage::MyBorrowPage(ApiClient *apiClient, QWidget *parent)
     : QWidget(parent)
@@ -61,6 +63,10 @@ MyBorrowPage::MyBorrowPage(ApiClient *apiClient, QWidget *parent)
         QStringLiteral("续借次数"),
         QStringLiteral("操作"),
     });
+    m_recordTable->setItemDelegateForColumn(4, new StatusTagDelegate(m_recordTable));
+    new EmptyTableHelper(m_recordTable,
+                         QStringLiteral("暂无借阅记录"),
+                         QStringLiteral("当前筛选条件下没有借阅记录"));
     m_recordTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_recordTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_recordTable->setSelectionMode(QAbstractItemView::SingleSelection);

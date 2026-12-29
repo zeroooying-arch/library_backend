@@ -1,5 +1,6 @@
 #include "profiledialog.h"
 #include "apiclient.h"
+#include "dialogchrome.h"
 
 #include <QFormLayout>
 #include <QGroupBox>
@@ -76,7 +77,7 @@ ProfileDialog::ProfileDialog(ApiClient *apiClient, QWidget *parent)
     , m_closeButton(nullptr)
 {
     setWindowTitle(QStringLiteral("个人中心"));
-    setMinimumWidth(600);
+    setMinimumWidth(640);
 
     auto addProfileRow = [this](QFormLayout *layout, const QString &caption,
                                 QLabel *&label) {
@@ -100,6 +101,7 @@ ProfileDialog::ProfileDialog(ApiClient *apiClient, QWidget *parent)
     addProfileRow(profileForm, QStringLiteral("注册时间："), m_createdLabel);
 
     auto *profileGroup = new QGroupBox(QStringLiteral("账号资料"), this);
+    profileGroup->setObjectName(QStringLiteral("dialogGroup"));
     auto *profileLayout = new QVBoxLayout(profileGroup);
     profileLayout->addLayout(profileForm);
     m_loadStatusLabel = new QLabel(this);
@@ -112,6 +114,7 @@ ProfileDialog::ProfileDialog(ApiClient *apiClient, QWidget *parent)
     m_ruleLabel->setWordWrap(true);
     m_ruleLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto *ruleGroup = new QGroupBox(QStringLiteral("读者类型规则"), this);
+    ruleGroup->setObjectName(QStringLiteral("dialogGroup"));
     auto *ruleLayout = new QVBoxLayout(ruleGroup);
     ruleLayout->addWidget(m_ruleLabel);
 
@@ -143,23 +146,32 @@ ProfileDialog::ProfileDialog(ApiClient *apiClient, QWidget *parent)
     m_closeButton = new QPushButton(QStringLiteral("关闭"), this);
     m_changeButton->setMinimumWidth(120);
     m_closeButton->setMinimumWidth(100);
+    m_closeButton->setObjectName(QStringLiteral("secondaryButton"));
 
-    auto *buttonLayout = new QHBoxLayout;
-    buttonLayout->addStretch();
-    buttonLayout->addWidget(m_changeButton);
-    buttonLayout->addWidget(m_closeButton);
+    auto *buttonBox = new QDialogButtonBox(this);
+    buttonBox->addButton(m_changeButton, QDialogButtonBox::AcceptRole);
+    buttonBox->addButton(m_closeButton, QDialogButtonBox::RejectRole);
 
     auto *passwordGroup = new QGroupBox(QStringLiteral("修改密码"), this);
+    passwordGroup->setObjectName(QStringLiteral("dialogGroup"));
     auto *passwordLayout = new QVBoxLayout(passwordGroup);
     passwordLayout->addLayout(passwordForm);
-    passwordLayout->addLayout(buttonLayout);
 
     auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(24, 20, 24, 20);
-    rootLayout->setSpacing(14);
-    rootLayout->addWidget(profileGroup);
-    rootLayout->addWidget(ruleGroup);
-    rootLayout->addWidget(passwordGroup);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(DialogChrome::makeHeader(
+        this, QStringLiteral("个人中心"),
+        QStringLiteral("查看账号资料与读者类型规则；如需修改密码，请填写下方表单。")));
+    auto *body = DialogChrome::makeBody(this);
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(28, 20, 28, 12);
+    bodyLayout->setSpacing(14);
+    bodyLayout->addWidget(profileGroup);
+    bodyLayout->addWidget(ruleGroup);
+    bodyLayout->addWidget(passwordGroup);
+    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(DialogChrome::makeFooter(this, buttonBox));
 
     connect(m_changeButton, &QPushButton::clicked,
             this, &ProfileDialog::changePassword);

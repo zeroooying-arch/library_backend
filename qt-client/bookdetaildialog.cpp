@@ -1,9 +1,11 @@
 #include "bookdetaildialog.h"
 #include "apiclient.h"
+#include "dialogchrome.h"
 
 #include <QDialogButtonBox>
 #include <QFont>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
@@ -23,16 +25,12 @@ BookDetailDialog::BookDetailDialog(ApiClient *apiClient,
       m_bookId(bookId)
 {
     setWindowTitle(QStringLiteral("图书详情"));
-    setMinimumSize(520, 560);
+    setMinimumSize(560, 620);
 
     m_titleLabel = new QLabel(QStringLiteral("加载中..."), this);
-    m_titleLabel->setAlignment(Qt::AlignCenter);
+    m_titleLabel->setObjectName(QStringLiteral("detailBookTitle"));
+    m_titleLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     m_titleLabel->setWordWrap(true);
-
-    QFont titleFont = m_titleLabel->font();
-    titleFont.setPointSize(16);
-    titleFont.setBold(true);
-    m_titleLabel->setFont(titleFont);
 
     auto *formLayout = new QFormLayout;
     formLayout->setLabelAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -57,12 +55,25 @@ BookDetailDialog::BookDetailDialog(ApiClient *apiClient,
     addRow(QStringLiteral("当前可借："), m_availableStockLabel);
     addRow(QStringLiteral("状态："), m_statusLabel);
 
+    auto *infoGroup = new QGroupBox(QStringLiteral("馆藏信息"), this);
+    infoGroup->setObjectName(QStringLiteral("dialogGroup"));
+    auto *infoLayout = new QVBoxLayout(infoGroup);
+    infoLayout->addLayout(formLayout);
+
     m_descriptionLabel = new QLabel(QStringLiteral("加载中..."), this);
     m_descriptionLabel->setWordWrap(true);
     m_descriptionLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
-    auto *buttonBox =
-        new QDialogButtonBox(QDialogButtonBox::Close, this);
+    auto *descriptionGroup =
+        new QGroupBox(QStringLiteral("内容简介"), this);
+    descriptionGroup->setObjectName(QStringLiteral("dialogGroup"));
+    auto *descriptionLayout = new QVBoxLayout(descriptionGroup);
+    descriptionLayout->addWidget(m_descriptionLabel);
+
+    auto *buttonBox = new QDialogButtonBox(this);
+    auto *closeButton = new QPushButton(QStringLiteral("关闭"), this);
+    closeButton->setObjectName(QStringLiteral("secondaryButton"));
+    buttonBox->addButton(closeButton, QDialogButtonBox::RejectRole);
     m_borrowButton =
         new QPushButton(QStringLiteral("借阅这本书"), this);
     m_borrowButton->setEnabled(false);
@@ -74,14 +85,21 @@ BookDetailDialog::BookDetailDialog(ApiClient *apiClient,
             this, &BookDetailDialog::borrowBook);
 
     auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(24, 20, 24, 20);
-    rootLayout->setSpacing(14);
-    rootLayout->addWidget(m_titleLabel);
-    rootLayout->addLayout(formLayout);
-    rootLayout->addWidget(new QLabel(QStringLiteral("简介："), this));
-    rootLayout->addWidget(m_descriptionLabel);
-    rootLayout->addStretch();
-    rootLayout->addWidget(buttonBox);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(DialogChrome::makeHeader(
+        this, QStringLiteral("图书详情"),
+        QStringLiteral("查看馆藏信息、借阅状态与图书简介。")));
+    auto *body = DialogChrome::makeBody(this);
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(28, 20, 28, 12);
+    bodyLayout->setSpacing(14);
+    bodyLayout->addWidget(m_titleLabel);
+    bodyLayout->addWidget(infoGroup);
+    bodyLayout->addWidget(descriptionGroup);
+    bodyLayout->addStretch();
+    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(DialogChrome::makeFooter(this, buttonBox));
 
     loadBook();
 }

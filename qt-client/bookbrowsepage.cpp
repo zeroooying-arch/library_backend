@@ -24,6 +24,8 @@
 #include <QUrlQuery>
 #include <QtGlobal>
 #include <QSignalBlocker>
+#include "statustagdelegate.h"
+#include "emptytablehelper.h"
 
 BookBrowsePage::BookBrowsePage(ApiClient *apiClient, QWidget *parent)
     : QWidget(parent)
@@ -62,6 +64,10 @@ BookBrowsePage::BookBrowsePage(ApiClient *apiClient, QWidget *parent)
         QStringLiteral("可借"),
         QStringLiteral("状态")
     });
+    m_bookTable->setItemDelegateForColumn(5, new StatusTagDelegate(m_bookTable));
+    new EmptyTableHelper(m_bookTable,
+                         QStringLiteral("没有找到符合条件的图书"),
+                         QStringLiteral("换个关键词或分类再试试"));
     m_bookTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     m_bookTable->verticalHeader()->setVisible(false);
     m_bookTable->setEditTriggers(QAbstractItemView::NoEditTriggers);

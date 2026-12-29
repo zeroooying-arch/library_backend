@@ -17,6 +17,8 @@
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
+#include "statustagdelegate.h"
+#include "emptytablehelper.h"
 
 namespace {
 
@@ -65,6 +67,10 @@ MyOverduePage::MyOverduePage(ApiClient *apiClient, QWidget *parent)
         QStringLiteral("逾期天数"),
         QStringLiteral("状态"),
     });
+    m_recordTable->setItemDelegateForColumn(5, new StatusTagDelegate(m_recordTable));
+    new EmptyTableHelper(m_recordTable,
+                         QStringLiteral("暂无逾期记录"),
+                         QStringLiteral("当前没有逾期的借阅，请继续保持"));
     m_recordTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_recordTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_recordTable->setSelectionMode(QAbstractItemView::SingleSelection);

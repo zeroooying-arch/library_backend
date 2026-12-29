@@ -19,6 +19,8 @@
 #include <QTableWidgetItem>
 #include <QUrlQuery>
 #include <QVBoxLayout>
+#include "statustagdelegate.h"
+#include "emptytablehelper.h"
 
 namespace {
 
@@ -88,6 +90,10 @@ BorrowManagePage::BorrowManagePage(ApiClient *apiClient, QWidget *parent)
         QStringLiteral("续借次数"),
         QStringLiteral("操作"),
     });
+    m_recordTable->setItemDelegateForColumn(6, new StatusTagDelegate(m_recordTable));
+    new EmptyTableHelper(m_recordTable,
+                         QStringLiteral("暂无借阅记录"),
+                         QStringLiteral("调整关键词或状态筛选"));
     m_recordTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_recordTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_recordTable->setSelectionMode(QAbstractItemView::SingleSelection);

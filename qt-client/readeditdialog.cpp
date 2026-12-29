@@ -1,9 +1,11 @@
 #include "readeditdialog.h"
 #include "apiclient.h"
+#include "dialogchrome.h"
 
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QLineEdit>
@@ -35,7 +37,8 @@ ReaderEditDialog::ReaderEditDialog(ApiClient *apiClient,
     setWindowTitle(m_isEdit ? QStringLiteral("编辑读者")
                             : QStringLiteral("新增读者"));
     setModal(true);
-    setMinimumWidth(520);
+    setMinimumWidth(560);
+    resize(600, 680);
 
     m_usernameEdit->setObjectName(QStringLiteral("readerUsernameEdit"));
     m_usernameEdit->setMaxLength(50);
@@ -105,22 +108,35 @@ ReaderEditDialog::ReaderEditDialog(ApiClient *apiClient,
             m_readerTypeCombo->setCurrentIndex(typeIndex);
     }
 
-    auto *buttonBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    m_saveButton = buttonBox->button(QDialogButtonBox::Ok);
-    if (m_saveButton) {
-        m_saveButton->setText(QStringLiteral("保存"));
-        m_saveButton->setDefault(true);
-    }
-    if (QPushButton *cancelButton =
-            buttonBox->button(QDialogButtonBox::Cancel)) {
-        cancelButton->setText(QStringLiteral("取消"));
-    }
+    auto *formGroup = new QGroupBox(QStringLiteral("读者信息"), this);
+    formGroup->setObjectName(QStringLiteral("dialogGroup"));
+    auto *formGroupLayout = new QVBoxLayout(formGroup);
+    formGroupLayout->addLayout(formLayout);
 
-    auto *layout = new QVBoxLayout(this);
-    layout->addLayout(formLayout);
-    layout->addStretch();
-    layout->addWidget(buttonBox);
+    auto *buttonBox = new QDialogButtonBox(this);
+    m_saveButton = new QPushButton(QStringLiteral("保存"), this);
+    m_saveButton->setDefault(true);
+    auto *cancelButton = new QPushButton(QStringLiteral("取消"), this);
+    cancelButton->setObjectName(QStringLiteral("secondaryButton"));
+    buttonBox->addButton(m_saveButton, QDialogButtonBox::AcceptRole);
+    buttonBox->addButton(cancelButton, QDialogButtonBox::RejectRole);
+
+    auto *rootLayout = new QVBoxLayout(this);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(DialogChrome::makeHeader(
+        this,
+        m_isEdit ? QStringLiteral("编辑读者") : QStringLiteral("新增读者"),
+        m_isEdit ? QStringLiteral("更新读者资料与读者类型。")
+                 : QStringLiteral("填写读者资料并设置初始密码，带 * 的为必填项。")));
+    auto *body = DialogChrome::makeBody(this);
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(28, 20, 28, 12);
+    bodyLayout->setSpacing(0);
+    bodyLayout->addWidget(formGroup);
+    bodyLayout->addStretch();
+    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(DialogChrome::makeFooter(this, buttonBox));
 
     connect(buttonBox, &QDialogButtonBox::accepted,
             this, &ReaderEditDialog::saveReader);

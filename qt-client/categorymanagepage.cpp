@@ -1,10 +1,13 @@
 #include "categorymanagepage.h"
 #include "apiclient.h"
+#include "dialogchrome.h"
+#include "emptytablehelper.h"
 
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFont>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonDocument>
@@ -36,7 +39,7 @@ bool promptCategory(QWidget *parent, const QString &dialogTitle,
 {
     QDialog dialog(parent);
     dialog.setWindowTitle(dialogTitle);
-    dialog.resize(460, 300);
+    dialog.resize(480, 360);
 
     auto *nameEdit = new QLineEdit(name, &dialog);
     nameEdit->setObjectName(QStringLiteral("categoryNameEdit"));
@@ -55,15 +58,33 @@ bool promptCategory(QWidget *parent, const QString &dialogTitle,
     formLayout->addRow(QStringLiteral("分类名称 *"), nameEdit);
     formLayout->addRow(QStringLiteral("分类描述"), descriptionEdit);
 
-    auto *buttonBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttonBox->button(QDialogButtonBox::Ok)->setText(QStringLiteral("保存"));
-    buttonBox->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("取消"));
+    auto *formGroup = new QGroupBox(QStringLiteral("分类信息"), &dialog);
+    formGroup->setObjectName(QStringLiteral("dialogGroup"));
+    auto *formGroupLayout = new QVBoxLayout(formGroup);
+    formGroupLayout->addLayout(formLayout);
 
-    auto *layout = new QVBoxLayout(&dialog);
-    layout->addLayout(formLayout);
-    layout->addStretch();
-    layout->addWidget(buttonBox);
+    auto *buttonBox = new QDialogButtonBox(&dialog);
+    auto *saveButton = new QPushButton(QStringLiteral("保存"), &dialog);
+    saveButton->setDefault(true);
+    auto *cancelButton = new QPushButton(QStringLiteral("取消"), &dialog);
+    cancelButton->setObjectName(QStringLiteral("secondaryButton"));
+    buttonBox->addButton(saveButton, QDialogButtonBox::AcceptRole);
+    buttonBox->addButton(cancelButton, QDialogButtonBox::RejectRole);
+
+    auto *rootLayout = new QVBoxLayout(&dialog);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(DialogChrome::makeHeader(
+        &dialog, dialogTitle,
+        QStringLiteral("分类名称用于图书归类；描述可选。")));
+    auto *body = DialogChrome::makeBody(&dialog);
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(28, 20, 28, 12);
+    bodyLayout->setSpacing(0);
+    bodyLayout->addWidget(formGroup);
+    bodyLayout->addStretch();
+    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(DialogChrome::makeFooter(&dialog, buttonBox));
 
     QObject::connect(buttonBox, &QDialogButtonBox::accepted, &dialog,
                      [&dialog, nameEdit, descriptionEdit]() {
@@ -158,6 +179,9 @@ CategoryManagePage::CategoryManagePage(ApiClient *apiClient, QWidget *parent)
         " background-color: #D6EAF8;"
         " color: #17202A;"
         "}"));
+    new EmptyTableHelper(m_table,
+                         QStringLiteral("暂无分类"),
+                         QStringLiteral("点击右上角“新增分类”创建第一个分类"));
 
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);

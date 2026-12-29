@@ -1,5 +1,6 @@
 #include "statisticspage.h"
 #include "apiclient.h"
+#include "emptytablehelper.h"
 
 #include <QAbstractItemView>
 #include <QColor>
@@ -200,6 +201,15 @@ StatisticsPage::StatisticsPage(ApiClient *apiClient, QWidget *parent)
                    {QStringLiteral("排名"), QStringLiteral("书名"),
                     QStringLiteral("作者"), QStringLiteral("分类"),
                     QStringLiteral("历史借阅次数")});
+    new EmptyTableHelper(m_trendTable,
+                         QStringLiteral("暂无借阅趋势数据"),
+                         QStringLiteral("调整统计周期后重试"));
+    new EmptyTableHelper(m_categoryTable,
+                         QStringLiteral("暂无分类统计数据"),
+                         QStringLiteral("馆藏中还没有可统计的图书"));
+    new EmptyTableHelper(m_popularTable,
+                         QStringLiteral("暂无热门图书数据"),
+                         QStringLiteral("有借阅记录后会显示在这里"));
 
     m_periodCombo->addItem(QStringLiteral("按日"),
                            QStringLiteral("day"));

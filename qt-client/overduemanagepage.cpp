@@ -1,5 +1,6 @@
 #include "overduemanagepage.h"
 #include "apiclient.h"
+#include "emptytablehelper.h"
 
 #include <QAbstractItemView>
 #include <QColor>
@@ -98,6 +99,9 @@ OverdueManagePage::OverdueManagePage(ApiClient *apiClient, QWidget *parent)
         " background-color: #D6EAF8;"
         " color: #17202A;"
         "}"));
+    new EmptyTableHelper(m_recordTable,
+                         QStringLiteral("暂无逾期记录"),
+                         QStringLiteral("当前没有需要处理的逾期图书"));
 
     m_prevButton->setEnabled(false);
     m_nextButton->setEnabled(false);

@@ -1,5 +1,6 @@
 #include "readermanagepage.h"
 #include "apiclient.h"
+#include "dialogchrome.h"
 #include "readeditdialog.h"
 
 #include <QAbstractItemView>
@@ -10,6 +11,7 @@
 #include <QDialogButtonBox>
 #include <QFont>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QJsonDocument>
@@ -24,6 +26,8 @@
 #include <QTableWidget>
 #include <QUrl>
 #include <QVBoxLayout>
+#include "statustagdelegate.h"
+#include "emptytablehelper.h"
 
 namespace {
 
@@ -118,10 +122,11 @@ bool promptResetPassword(QWidget *parent,
     QDialog dialog(parent);
     dialog.setWindowTitle(QStringLiteral("重置密码"));
     dialog.setModal(true);
-    dialog.setMinimumWidth(430);
+    dialog.setMinimumWidth(500);
 
     auto *infoLabel = new QLabel(
         QStringLiteral("读者：%1（%2）").arg(readerName, username), &dialog);
+    infoLabel->setObjectName(QStringLiteral("dialogInfo"));
 
     auto *passwordEdit = new QLineEdit(&dialog);
     passwordEdit->setObjectName(QStringLiteral("resetPasswordEdit"));
@@ -141,17 +146,18 @@ bool promptResetPassword(QWidget *parent,
     formLayout->addRow(QStringLiteral("新密码 *"), passwordEdit);
     formLayout->addRow(QStringLiteral("确认新密码 *"), confirmEdit);
 
-    auto *buttonBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    if (QPushButton *okButton =
-            buttonBox->button(QDialogButtonBox::Ok)) {
-        okButton->setText(QStringLiteral("确认重置"));
-        okButton->setDefault(true);
-    }
-    if (QPushButton *cancelButton =
-            buttonBox->button(QDialogButtonBox::Cancel)) {
-        cancelButton->setText(QStringLiteral("取消"));
-    }
+    auto *formGroup = new QGroupBox(QStringLiteral("新密码"), &dialog);
+    formGroup->setObjectName(QStringLiteral("dialogGroup"));
+    auto *formGroupLayout = new QVBoxLayout(formGroup);
+    formGroupLayout->addLayout(formLayout);
+
+    auto *buttonBox = new QDialogButtonBox(&dialog);
+    auto *okButton = new QPushButton(QStringLiteral("确认重置"), &dialog);
+    okButton->setDefault(true);
+    auto *cancelButton = new QPushButton(QStringLiteral("取消"), &dialog);
+    cancelButton->setObjectName(QStringLiteral("secondaryButton"));
+    buttonBox->addButton(okButton, QDialogButtonBox::AcceptRole);
+    buttonBox->addButton(cancelButton, QDialogButtonBox::RejectRole);
 
     QObject::connect(buttonBox, &QDialogButtonBox::accepted,
                      &dialog, [&]() {
@@ -174,10 +180,21 @@ bool promptResetPassword(QWidget *parent,
     QObject::connect(buttonBox, &QDialogButtonBox::rejected,
                      &dialog, &QDialog::reject);
 
-    auto *layout = new QVBoxLayout(&dialog);
-    layout->addWidget(infoLabel);
-    layout->addLayout(formLayout);
-    layout->addWidget(buttonBox);
+    auto *rootLayout = new QVBoxLayout(&dialog);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(DialogChrome::makeHeader(
+        &dialog, QStringLiteral("重置密码"),
+        QStringLiteral("为读者设置新的登录密码，长度为 6~32 位。")));
+    auto *body = DialogChrome::makeBody(&dialog);
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(28, 20, 28, 12);
+    bodyLayout->setSpacing(14);
+    bodyLayout->addWidget(infoLabel);
+    bodyLayout->addWidget(formGroup);
+    bodyLayout->addStretch();
+    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(DialogChrome::makeFooter(&dialog, buttonBox));
 
     return dialog.exec() == QDialog::Accepted;
 }
@@ -266,6 +283,10 @@ ReaderManagePage::ReaderManagePage(ApiClient *apiClient, QWidget *parent)
         QStringLiteral("注册时间"),
         QStringLiteral("操作"),
     });
+    m_table->setItemDelegateForColumn(5, new StatusTagDelegate(m_table));
+    new EmptyTableHelper(m_table,
+                         QStringLiteral("没有找到符合条件的读者"),
+                         QStringLiteral("调整关键词、读者类型或状态筛选"));
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);

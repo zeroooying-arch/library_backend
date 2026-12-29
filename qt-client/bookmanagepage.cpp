@@ -20,6 +20,8 @@
 #include <QTableWidget>
 #include <QUrlQuery>
 #include <QVBoxLayout>
+#include "statustagdelegate.h"
+#include "emptytablehelper.h"
 
 BookManagePage::BookManagePage(ApiClient *apiClient, QWidget *parent)
     : QWidget(parent)
@@ -79,6 +81,10 @@ BookManagePage::BookManagePage(ApiClient *apiClient, QWidget *parent)
         QStringLiteral("状态"),
         QStringLiteral("操作"),
     });
+    m_bookTable->setItemDelegateForColumn(6, new StatusTagDelegate(m_bookTable));
+    new EmptyTableHelper(m_bookTable,
+                         QStringLiteral("没有找到符合条件的图书"),
+                         QStringLiteral("调整关键词、分类或状态筛选"));
     m_bookTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_bookTable->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_bookTable->setSelectionMode(QAbstractItemView::SingleSelection);

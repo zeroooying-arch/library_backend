@@ -30,6 +30,16 @@ qt_add_executable(LibraryClient
     myoverduepage.h myoverduepage.cpp
     overduemanagepage.h overduemanagepage.cpp
     statisticspage.h statisticspage.cpp
+    dialogchrome.h
+    statustagdelegate.h
+    emptytablehelper.h
+)
+
+qt_add_resources(LibraryClient "app_assets"
+    PREFIX "/assets"
+    BASE "assets"
+    FILES assets/booknest_cover.png
+    assets/booknest_nav_banner.png
 )
 
 target_link_libraries(LibraryClient

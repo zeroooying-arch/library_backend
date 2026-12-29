@@ -1,11 +1,13 @@
 #include "bookeditdialog.h"
 #include "apiclient.h"
+#include "dialogchrome.h"
 
 #include <QComboBox>
 #include <QDate>
 #include <QDialogButtonBox>
 #include <QDoubleValidator>
 #include <QFormLayout>
+#include <QGroupBox>
 #include <QJsonDocument>
 #include <QJsonParseError>
 #include <QJsonValue>
@@ -43,8 +45,8 @@ BookEditDialog::BookEditDialog(ApiClient *apiClient,
     setWindowTitle(m_isEdit ? QStringLiteral("编辑图书")
                             : QStringLiteral("新增图书"));
     setModal(true);
-    setMinimumWidth(520);
-    resize(560, 620);
+    setMinimumWidth(560);
+    resize(600, 720);
 
     m_titleEdit->setMaxLength(200);
     m_authorEdit->setMaxLength(100);
@@ -128,17 +130,18 @@ BookEditDialog::BookEditDialog(ApiClient *apiClient,
     formLayout->addRow(QStringLiteral("状态"), m_statusCombo);
     formLayout->addRow(QStringLiteral("简介"), m_descriptionEdit);
 
-    auto *buttonBox = new QDialogButtonBox(
-        QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
-    m_saveButton = buttonBox->button(QDialogButtonBox::Save);
-    if (m_saveButton)
-        m_saveButton->setText(QStringLiteral("保存"));
-    if (QPushButton *cancelButton =
-            buttonBox->button(QDialogButtonBox::Cancel)) {
-        cancelButton->setText(QStringLiteral("取消"));
-    }
-    if (m_saveButton)
-        m_saveButton->setDefault(true);
+    auto *formGroup = new QGroupBox(QStringLiteral("图书信息"), this);
+    formGroup->setObjectName(QStringLiteral("dialogGroup"));
+    auto *formGroupLayout = new QVBoxLayout(formGroup);
+    formGroupLayout->addLayout(formLayout);
+
+    auto *buttonBox = new QDialogButtonBox(this);
+    m_saveButton = new QPushButton(QStringLiteral("保存"), this);
+    m_saveButton->setDefault(true);
+    auto *cancelButton = new QPushButton(QStringLiteral("取消"), this);
+    cancelButton->setObjectName(QStringLiteral("secondaryButton"));
+    buttonBox->addButton(m_saveButton, QDialogButtonBox::AcceptRole);
+    buttonBox->addButton(cancelButton, QDialogButtonBox::RejectRole);
 
     connect(buttonBox, &QDialogButtonBox::accepted,
             this, &BookEditDialog::saveBook);
@@ -146,10 +149,21 @@ BookEditDialog::BookEditDialog(ApiClient *apiClient,
             this, &QDialog::reject);
 
     auto *rootLayout = new QVBoxLayout(this);
-    rootLayout->setContentsMargins(24, 20, 24, 20);
-    rootLayout->setSpacing(18);
-    rootLayout->addLayout(formLayout);
-    rootLayout->addWidget(buttonBox);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(DialogChrome::makeHeader(
+        this,
+        m_isEdit ? QStringLiteral("编辑图书") : QStringLiteral("新增图书"),
+        m_isEdit ? QStringLiteral("修改图书信息后点击保存。")
+                 : QStringLiteral("填写图书信息，带 * 的为必填项。")));
+    auto *body = DialogChrome::makeBody(this);
+    auto *bodyLayout = new QVBoxLayout(body);
+    bodyLayout->setContentsMargins(28, 20, 28, 12);
+    bodyLayout->setSpacing(0);
+    bodyLayout->addWidget(formGroup);
+    bodyLayout->addStretch();
+    rootLayout->addWidget(body, 1);
+    rootLayout->addWidget(DialogChrome::makeFooter(this, buttonBox));
 
     if (m_isEdit) {
         m_titleEdit->setFocus();
