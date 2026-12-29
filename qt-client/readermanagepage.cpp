@@ -469,7 +469,10 @@ void ReaderManagePage::handleReadersReply(QNetworkReply *reply)
     const QJsonArray items = data.value(QStringLiteral("items")).toArray();
     const int total = data.value(QStringLiteral("total")).toInt();
     const int returnedPage = data.value(QStringLiteral("page")).toInt();
-    const int totalPages = data.value(QStringLiteral("total_pages")).toInt();
+    int totalPages = data.value(QStringLiteral("total_pages")).toInt();
+    const int pageSize = data.value(QStringLiteral("page_size")).toInt(10);
+    if (totalPages <= 0 && total > 0)
+        totalPages = (total + qMax(1, pageSize) - 1) / qMax(1, pageSize);
 
     if (m_currentPage > totalPages && totalPages >= 1) {
         loadReaders(totalPages);

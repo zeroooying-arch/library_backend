@@ -347,6 +347,8 @@ void BookBrowsePage::handleBooksReply(QNetworkReply *reply)
     m_pageSize = data.value(QStringLiteral("page_size")).toInt(10);
     m_total = data.value(QStringLiteral("total")).toInt();
     m_totalPages = data.value(QStringLiteral("total_pages")).toInt();
+    if (m_totalPages <= 0 && m_total > 0)
+        m_totalPages = (m_total + qMax(1, m_pageSize) - 1) / qMax(1, m_pageSize);
 
     fillBookTable(data.value(QStringLiteral("items")).toArray());
 
