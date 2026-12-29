@@ -287,7 +287,22 @@ void MyBorrowPage::fillTable(const QJsonArray &items)
                     this, [this, borrowId, buttonPtr]() {
                 renewRecord(borrowId, buttonPtr);
             });
-            m_recordTable->setCellWidget(row, 7, renewButton);
+
+            auto *returnButton = new QPushButton(QStringLiteral("归还"), this);
+            returnButton->setToolTip(QStringLiteral("请携带图书到管理员处办理归还"));
+            connect(returnButton, &QPushButton::clicked, this, [this]() {
+                QMessageBox::information(
+                    this, QStringLiteral("归还图书"),
+                    QStringLiteral("请携带图书到管理员处，由管理员确认归还后，记录才会变为已归还"));
+            });
+
+            auto *actionWidget = new QWidget(this);
+            auto *actionLayout = new QHBoxLayout(actionWidget);
+            actionLayout->setContentsMargins(4, 0, 4, 0);
+            actionLayout->setSpacing(6);
+            actionLayout->addWidget(renewButton);
+            actionLayout->addWidget(returnButton);
+            m_recordTable->setCellWidget(row, 7, actionWidget);
         } else {
             m_recordTable->setItem(row, 7, makeItem(QStringLiteral("—")));
         }
