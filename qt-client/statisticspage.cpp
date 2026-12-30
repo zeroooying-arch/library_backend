@@ -1,5 +1,6 @@
 #include "statisticspage.h"
 #include "apiclient.h"
+#include "chartwidget.h"
 #include "emptytablehelper.h"
 
 #include <QAbstractItemView>
@@ -19,9 +20,12 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QStringList>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
+#include <QVector>
 
 namespace {
 
@@ -122,6 +126,9 @@ StatisticsPage::StatisticsPage(ApiClient *apiClient, QWidget *parent)
     , m_trendTable(new QTableWidget(this))
     , m_categoryTable(new QTableWidget(this))
     , m_popularTable(new QTableWidget(this))
+    , m_trendChart(new VerticalBarChart(this))
+    , m_categoryChart(new HorizontalBarChart(this))
+    , m_popularChart(new HorizontalBarChart(this))
     , m_pendingRequests(0)
     , m_pendingError()
     , m_refreshing(false)
@@ -217,6 +224,13 @@ StatisticsPage::StatisticsPage(ApiClient *apiClient, QWidget *parent)
                            QStringLiteral("month"));
     m_periodCombo->setMinimumWidth(100);
 
+    m_trendTable->setMinimumHeight(110);
+    m_categoryTable->setMinimumHeight(100);
+    m_popularTable->setMinimumHeight(130);
+    m_trendChart->setObjectName(QStringLiteral("trendChart"));
+    m_categoryChart->setObjectName(QStringLiteral("categoryChart"));
+    m_popularChart->setObjectName(QStringLiteral("popularChart"));
+
     auto *trendBox = new QGroupBox(QStringLiteral("借阅趋势"), this);
     auto *trendLayout = new QVBoxLayout(trendBox);
     trendLayout->setSpacing(8);
@@ -226,16 +240,21 @@ StatisticsPage::StatisticsPage(ApiClient *apiClient, QWidget *parent)
     periodLayout->addWidget(m_periodCombo);
     periodLayout->addStretch();
     trendLayout->addLayout(periodLayout);
+    trendLayout->addWidget(m_trendChart);
     trendLayout->addWidget(m_trendTable, 1);
 
     auto *categoryBox = new QGroupBox(QStringLiteral("分类统计"), this);
     auto *categoryLayout = new QVBoxLayout(categoryBox);
-    categoryLayout->addWidget(m_categoryTable);
+    categoryLayout->setSpacing(8);
+    categoryLayout->addWidget(m_categoryChart);
+    categoryLayout->addWidget(m_categoryTable, 1);
 
     auto *popularBox =
         new QGroupBox(QStringLiteral("热门图书排行（前 10 名）"), this);
     auto *popularLayout = new QVBoxLayout(popularBox);
-    popularLayout->addWidget(m_popularTable);
+    popularLayout->setSpacing(8);
+    popularLayout->addWidget(m_popularChart);
+    popularLayout->addWidget(m_popularTable, 1);
 
     auto *leftColumn = new QVBoxLayout;
     leftColumn->setSpacing(12);
@@ -247,12 +266,26 @@ StatisticsPage::StatisticsPage(ApiClient *apiClient, QWidget *parent)
     columnsLayout->addLayout(leftColumn, 1);
     columnsLayout->addWidget(popularBox, 1);
 
+    auto *content = new QWidget(this);
+    content->setObjectName(QStringLiteral("statisticsContent"));
+    auto *contentLayout = new QVBoxLayout(content);
+    contentLayout->setContentsMargins(0, 0, 0, 0);
+    contentLayout->setSpacing(12);
+    contentLayout->addLayout(titleLayout);
+    contentLayout->addLayout(cardsLayout);
+    contentLayout->addLayout(columnsLayout, 1);
+
+    auto *scrollArea = new QScrollArea(this);
+    scrollArea->setObjectName(QStringLiteral("statisticsScroll"));
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollArea->setWidget(content);
+
     auto *rootLayout = new QVBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
-    rootLayout->setSpacing(12);
-    rootLayout->addLayout(titleLayout);
-    rootLayout->addLayout(cardsLayout);
-    rootLayout->addLayout(columnsLayout, 1);
+    rootLayout->setSpacing(0);
+    rootLayout->addWidget(scrollArea);
 
     connect(m_refreshButton, &QPushButton::clicked,
             this, &StatisticsPage::refresh);
@@ -399,6 +432,7 @@ void StatisticsPage::handleTrendReply(QNetworkReply *reply)
         if (m_pendingError.isEmpty())
             m_pendingError = result.error;
         m_trendTable->setRowCount(0);
+        m_trendChart->clear();
         finishRequest();
         return;
     }
@@ -410,26 +444,38 @@ void StatisticsPage::handleTrendReply(QNetworkReply *reply)
                 QStringLiteral("服务器返回的数据格式不正确。");
         }
         m_trendTable->setRowCount(0);
+        m_trendChart->clear();
         finishRequest();
         return;
     }
 
     const QJsonArray items = dataValue.toArray();
+    const bool isDaily =
+        m_periodCombo->currentData().toString() != QLatin1String("month");
+    QStringList labels;
+    QVector<int> borrowCounts;
+    QVector<int> returnCounts;
+    labels.reserve(items.size());
+    borrowCounts.reserve(items.size());
+    returnCounts.reserve(items.size());
     m_trendTable->setRowCount(items.size());
     for (int row = 0; row < items.size(); ++row) {
         const QJsonObject item = items.at(row).toObject();
+        const QString date = item.value(QStringLiteral("date")).toString();
+        const int borrowCount =
+            item.value(QStringLiteral("borrow_count")).toInt();
+        const int returnCount =
+            item.value(QStringLiteral("return_count")).toInt();
+        m_trendTable->setItem(row, 0, centeredItem(date));
         m_trendTable->setItem(
-            row, 0,
-            centeredItem(item.value(QStringLiteral("date")).toString()));
+            row, 1, centeredItem(QString::number(borrowCount)));
         m_trendTable->setItem(
-            row, 1,
-            centeredItem(QString::number(
-                item.value(QStringLiteral("borrow_count")).toInt())));
-        m_trendTable->setItem(
-            row, 2,
-            centeredItem(QString::number(
-                item.value(QStringLiteral("return_count")).toInt())));
+            row, 2, centeredItem(QString::number(returnCount)));
+        labels.append(isDaily && date.size() >= 10 ? date.mid(5, 5) : date);
+        borrowCounts.append(borrowCount);
+        returnCounts.append(returnCount);
     }
+    m_trendChart->setData(labels, borrowCounts, returnCounts);
     finishRequest();
 }
 
@@ -445,6 +491,7 @@ void StatisticsPage::handleCategoryReply(QNetworkReply *reply)
         if (m_pendingError.isEmpty())
             m_pendingError = result.error;
         m_categoryTable->setRowCount(0);
+        m_categoryChart->clear();
         finishRequest();
         return;
     }
@@ -456,11 +503,16 @@ void StatisticsPage::handleCategoryReply(QNetworkReply *reply)
                 QStringLiteral("服务器返回的数据格式不正确。");
         }
         m_categoryTable->setRowCount(0);
+        m_categoryChart->clear();
         finishRequest();
         return;
     }
 
     const QJsonArray items = dataValue.toArray();
+    QStringList labels;
+    QVector<int> stockCounts;
+    labels.reserve(items.size());
+    stockCounts.reserve(items.size());
     m_categoryTable->setRowCount(items.size());
     for (int row = 0; row < items.size(); ++row) {
         const QJsonObject item = items.at(row).toObject();
@@ -468,17 +520,20 @@ void StatisticsPage::handleCategoryReply(QNetworkReply *reply)
             item.value(QStringLiteral("category_name")).toString();
         if (categoryName.isEmpty())
             categoryName = QStringLiteral("—");
+        const int bookCount =
+            item.value(QStringLiteral("book_count")).toInt();
+        const int totalStock =
+            item.value(QStringLiteral("total_stock")).toInt();
         m_categoryTable->setItem(row, 0,
                                  centeredItem(categoryName));
         m_categoryTable->setItem(
-            row, 1,
-            centeredItem(QString::number(
-                item.value(QStringLiteral("book_count")).toInt())));
+            row, 1, centeredItem(QString::number(bookCount)));
         m_categoryTable->setItem(
-            row, 2,
-            centeredItem(QString::number(
-                item.value(QStringLiteral("total_stock")).toInt())));
+            row, 2, centeredItem(QString::number(totalStock)));
+        labels.append(categoryName);
+        stockCounts.append(totalStock);
     }
+    m_categoryChart->setData(labels, stockCounts);
     finishRequest();
 }
 
@@ -494,6 +549,7 @@ void StatisticsPage::handlePopularReply(QNetworkReply *reply)
         if (m_pendingError.isEmpty())
             m_pendingError = result.error;
         m_popularTable->setRowCount(0);
+        m_popularChart->clear();
         finishRequest();
         return;
     }
@@ -505,31 +561,39 @@ void StatisticsPage::handlePopularReply(QNetworkReply *reply)
                 QStringLiteral("服务器返回的数据格式不正确。");
         }
         m_popularTable->setRowCount(0);
+        m_popularChart->clear();
         finishRequest();
         return;
     }
 
     const QJsonArray items = dataValue.toArray();
+    QStringList labels;
+    QVector<int> borrowCounts;
+    labels.reserve(items.size());
+    borrowCounts.reserve(items.size());
     m_popularTable->setRowCount(items.size());
     for (int row = 0; row < items.size(); ++row) {
         const QJsonObject item = items.at(row).toObject();
+        const QString title =
+            item.value(QStringLiteral("title")).toString();
         QString categoryName =
             item.value(QStringLiteral("category_name")).toString();
         if (categoryName.isEmpty())
             categoryName = QStringLiteral("—");
+        const int borrowCount =
+            item.value(QStringLiteral("borrow_count")).toInt();
         m_popularTable->setItem(
             row, 0, centeredItem(QString::number(row + 1)));
-        m_popularTable->setItem(
-            row, 1,
-            centeredItem(item.value(QStringLiteral("title")).toString()));
+        m_popularTable->setItem(row, 1, centeredItem(title));
         m_popularTable->setItem(
             row, 2,
             centeredItem(item.value(QStringLiteral("author")).toString()));
         m_popularTable->setItem(row, 3, centeredItem(categoryName));
         m_popularTable->setItem(
-            row, 4,
-            centeredItem(QString::number(
-                item.value(QStringLiteral("borrow_count")).toInt())));
+            row, 4, centeredItem(QString::number(borrowCount)));
+        labels.append(QStringLiteral("%1. %2").arg(row + 1).arg(title));
+        borrowCounts.append(borrowCount);
     }
+    m_popularChart->setData(labels, borrowCounts);
     finishRequest();
 }

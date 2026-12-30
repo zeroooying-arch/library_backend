@@ -2,7 +2,9 @@
 #include "apiclient.h"
 
 #include <QAbstractItemView>
+#include <QColor>
 #include <QComboBox>
+#include <QDate>
 #include <QFont>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -14,6 +16,7 @@
 #include <QMessageBox>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QStringList>
 #include <QTableWidget>
 #include <QUrlQuery>
 #include <QVBoxLayout>
@@ -26,6 +29,7 @@ MyBorrowPage::MyBorrowPage(ApiClient *apiClient, QWidget *parent)
     , m_statusCombo(new QComboBox(this))
     , m_refreshButton(new QPushButton(QStringLiteral("刷新"), this))
     , m_recordTable(new QTableWidget(this))
+    , m_dueReminderLabel(new QLabel(this))
     , m_summaryLabel(new QLabel(QStringLiteral("共 0 条记录"), this))
     , m_prevButton(new QPushButton(QStringLiteral("上一页"), this))
     , m_nextButton(new QPushButton(QStringLiteral("下一页"), this))
@@ -36,6 +40,11 @@ MyBorrowPage::MyBorrowPage(ApiClient *apiClient, QWidget *parent)
     titleFont.setPointSize(16);
     titleFont.setBold(true);
     titleLabel->setFont(titleFont);
+
+    m_dueReminderLabel->setObjectName(QStringLiteral("dueReminderLabel"));
+    m_dueReminderLabel->setWordWrap(true);
+    setDueReminderText(QStringLiteral("借阅提醒：加载中…"),
+                       QStringLiteral("calm"));
 
     m_statusCombo->addItem(QStringLiteral("当前借阅"),
                            QStringLiteral("borrowing"));
@@ -93,6 +102,7 @@ MyBorrowPage::MyBorrowPage(ApiClient *apiClient, QWidget *parent)
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(12);
     rootLayout->addWidget(titleLabel);
+    rootLayout->addWidget(m_dueReminderLabel);
     rootLayout->addLayout(filterLayout);
     rootLayout->addWidget(m_recordTable, 1);
     rootLayout->addLayout(pagerLayout);
@@ -140,6 +150,8 @@ void MyBorrowPage::loadRecords(int page)
                              .arg(query.toString(QUrl::FullyEncoded));
 
     m_summaryLabel->setText(QStringLiteral("加载中..."));
+    setDueReminderText(QStringLiteral("借阅提醒：正在检查即将到期和逾期图书…"),
+                       QStringLiteral("calm"));
 
     QNetworkReply *reply = m_apiClient->get(path);
     connect(reply, &QNetworkReply::finished,
@@ -162,6 +174,8 @@ void MyBorrowPage::handleRecordsReply(QNetworkReply *reply)
 
     if (status == 0) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
+        setDueReminderText(QStringLiteral("借阅提醒：暂时无法获取当前借阅记录。"),
+                           QStringLiteral("calm"));
         QMessageBox::warning(
             this, QStringLiteral("加载借阅记录失败"),
             QStringLiteral("无法连接服务器，请确认后端已启动。\n%1")
@@ -179,6 +193,8 @@ void MyBorrowPage::handleRecordsReply(QNetworkReply *reply)
 
     if (status != 200) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
+        setDueReminderText(QStringLiteral("借阅提醒：暂时无法获取当前借阅记录。"),
+                           QStringLiteral("calm"));
         QMessageBox::warning(
             this, QStringLiteral("加载借阅记录失败"),
             serverMessage.isEmpty()
@@ -190,6 +206,8 @@ void MyBorrowPage::handleRecordsReply(QNetworkReply *reply)
     if (parseError.error != QJsonParseError::NoError
         || !document.isObject()) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
+        setDueReminderText(QStringLiteral("借阅提醒：暂时无法获取当前借阅记录。"),
+                           QStringLiteral("calm"));
         QMessageBox::warning(
             this, QStringLiteral("加载借阅记录失败"),
             QStringLiteral("服务器返回的数据格式不正确。"));
@@ -198,6 +216,8 @@ void MyBorrowPage::handleRecordsReply(QNetworkReply *reply)
 
     if (response.value(QStringLiteral("code")).toInt() != 200) {
         m_summaryLabel->setText(QStringLiteral("加载失败"));
+        setDueReminderText(QStringLiteral("借阅提醒：暂时无法获取当前借阅记录。"),
+                           QStringLiteral("calm"));
         QMessageBox::warning(
             this, QStringLiteral("加载借阅记录失败"),
             serverMessage.isEmpty()
@@ -241,6 +261,7 @@ void MyBorrowPage::fillTable(const QJsonArray &items)
         return item;
     };
 
+    const QDate today = QDate::currentDate();
     for (int row = 0; row < items.size(); ++row) {
         const QJsonObject record = items.at(row).toObject();
         const int borrowId = record.value(
@@ -258,9 +279,39 @@ void MyBorrowPage::fillTable(const QJsonArray &items)
         m_recordTable->setItem(
             row, 1, makeItem(record.value(
                        QStringLiteral("borrow_date")).toString()));
-        m_recordTable->setItem(
-            row, 2, makeItem(record.value(
-                       QStringLiteral("due_date")).toString()));
+
+        const bool isBorrowing = recordStatus == QLatin1String("borrowing");
+        const QString dueDate = record.value(
+            QStringLiteral("due_date")).toString();
+        const QDate parsedDueDate = QDate::fromString(dueDate, Qt::ISODate);
+        const int daysLeft = parsedDueDate.isValid()
+                                 ? int(today.daysTo(parsedDueDate))
+                                 : 0;
+        const bool isOverdue =
+            isBorrowing
+            && (overdueDays > 0
+                || (parsedDueDate.isValid() && daysLeft < 0));
+        const bool isDueSoon =
+            isBorrowing && !isOverdue && parsedDueDate.isValid()
+            && daysLeft <= 3;
+
+        QTableWidgetItem *dueItem = makeItem(dueDate);
+        if (isOverdue) {
+            dueItem->setForeground(QColor(QStringLiteral("#B91C1C")));
+            dueItem->setBackground(QColor(QStringLiteral("#FEE2E2")));
+            dueItem->setToolTip(
+                overdueDays > 0
+                    ? QStringLiteral("已逾期 %1 天，请尽快归还").arg(overdueDays)
+                    : QStringLiteral("已逾期，请尽快归还"));
+        } else if (isDueSoon) {
+            dueItem->setForeground(QColor(QStringLiteral("#B45309")));
+            dueItem->setBackground(QColor(QStringLiteral("#FEF3C7")));
+            dueItem->setToolTip(
+                daysLeft == 0
+                    ? QStringLiteral("今天到期")
+                    : QStringLiteral("还有 %1 天到期").arg(daysLeft));
+        }
+        m_recordTable->setItem(row, 2, dueItem);
 
         const QString returnDate = record.value(
                                        QStringLiteral("return_date")).toString();
@@ -270,22 +321,31 @@ void MyBorrowPage::fillTable(const QJsonArray &items)
                                  : returnDate));
 
         QString statusText = recordStatus;
-        if (recordStatus == QLatin1String("borrowing"))
-            statusText = QStringLiteral("借阅中");
-        else if (recordStatus == QLatin1String("returned"))
+        if (isBorrowing) {
+            if (isOverdue)
+                statusText = QStringLiteral("已逾期");
+            else if (isDueSoon)
+                statusText = QStringLiteral("即将到期");
+            else
+                statusText = QStringLiteral("借阅中");
+        } else if (recordStatus == QLatin1String("returned")) {
             statusText = QStringLiteral("已归还");
+        }
         m_recordTable->setItem(row, 4, makeItem(statusText));
 
-        m_recordTable->setItem(
-            row, 5, makeItem(QStringLiteral("%1 天").arg(overdueDays)));
+        QTableWidgetItem *overdueItem =
+            makeItem(QStringLiteral("%1 天").arg(overdueDays));
+        if (overdueDays > 0)
+            overdueItem->setForeground(QColor(QStringLiteral("#B91C1C")));
+        m_recordTable->setItem(row, 5, overdueItem);
         m_recordTable->setItem(
             row, 6, makeItem(QString::number(
                        record.value(QStringLiteral("renew_count")).toInt(0))));
 
-        if (recordStatus == QLatin1String("borrowing")) {
+        if (isBorrowing) {
             auto *renewButton = new QPushButton(QStringLiteral("续借"), this);
-            renewButton->setEnabled(overdueDays == 0);
-            if (overdueDays > 0)
+            renewButton->setEnabled(!isOverdue);
+            if (isOverdue)
                 renewButton->setToolTip(QStringLiteral("图书已逾期，请先归还"));
 
             QPointer<QPushButton> buttonPtr(renewButton);
@@ -313,6 +373,106 @@ void MyBorrowPage::fillTable(const QJsonArray &items)
             m_recordTable->setItem(row, 7, makeItem(QStringLiteral("—")));
         }
     }
+
+    updateDueReminder(items);
+}
+
+void MyBorrowPage::updateDueReminder(const QJsonArray &items)
+{
+    const QDate today = QDate::currentDate();
+    QStringList parts;
+    int soonCount = 0;
+    int overdueCount = 0;
+    int borrowingCount = 0;
+
+    for (const QJsonValue &value : items) {
+        const QJsonObject record = value.toObject();
+        if (record.value(QStringLiteral("status")).toString()
+            != QLatin1String("borrowing")) {
+            continue;
+        }
+        ++borrowingCount;
+        const int overdueDays =
+            record.value(QStringLiteral("overdue_days")).toInt(0);
+        const QDate dueDate = QDate::fromString(
+            record.value(QStringLiteral("due_date")).toString(), Qt::ISODate);
+        const int daysLeft = dueDate.isValid()
+                                 ? int(today.daysTo(dueDate))
+                                 : 0;
+        const bool isOverdue =
+            overdueDays > 0 || (dueDate.isValid() && daysLeft < 0);
+        const bool isDueSoon =
+            !isOverdue && dueDate.isValid() && daysLeft <= 3;
+        if (!isOverdue && !isDueSoon)
+            continue;
+
+        const QString title =
+            record.value(QStringLiteral("book_title")).toString();
+        if (isOverdue)
+            ++overdueCount;
+        else
+            ++soonCount;
+
+        if (parts.size() < 3) {
+            if (isOverdue) {
+                const int days = overdueDays > 0 ? overdueDays : -daysLeft;
+                parts.append(QStringLiteral("《%1》已逾期 %2 天")
+                                 .arg(title)
+                                 .arg(days));
+            } else if (daysLeft == 0) {
+                parts.append(QStringLiteral("《%1》今天到期").arg(title));
+            } else {
+                parts.append(QStringLiteral("《%1》还有 %2 天到期")
+                                 .arg(title)
+                                 .arg(daysLeft));
+            }
+        }
+    }
+
+    if (overdueCount == 0 && soonCount == 0) {
+        setDueReminderText(
+            borrowingCount > 0
+                ? QStringLiteral("借阅提醒：当前没有即将到期或逾期的图书。")
+                : QStringLiteral("借阅提醒：当前筛选条件下没有借阅中的图书。"),
+            QStringLiteral("calm"));
+        return;
+    }
+
+    QString text = QStringLiteral("借阅提醒：") + parts.join(QStringLiteral("；"));
+    if (parts.size() < soonCount + overdueCount)
+        text += QStringLiteral(" 等");
+    setDueReminderText(text, overdueCount > 0 ? QStringLiteral("overdue")
+                                              : QStringLiteral("soon"));
+}
+
+void MyBorrowPage::setDueReminderText(const QString &text,
+                                      const QString &state)
+{
+    if (!m_dueReminderLabel)
+        return;
+
+    m_dueReminderLabel->setText(text);
+    QString background = QStringLiteral("#F8FAFC");
+    QString border = QStringLiteral("#E2E8F0");
+    QString color = QStringLiteral("#64748B");
+    if (state == QLatin1String("soon")) {
+        background = QStringLiteral("#FFFBEB");
+        border = QStringLiteral("#FCD34D");
+        color = QStringLiteral("#B45309");
+    } else if (state == QLatin1String("overdue")) {
+        background = QStringLiteral("#FEF2F2");
+        border = QStringLiteral("#FCA5A5");
+        color = QStringLiteral("#B91C1C");
+    }
+    m_dueReminderLabel->setStyleSheet(
+        QStringLiteral("QLabel#dueReminderLabel {"
+                       " background-color: %1;"
+                       " border: 1px solid %2;"
+                       " border-radius: 6px;"
+                       " padding: 6px 10px;"
+                       " color: %3;"
+                       "}")
+            .arg(background, border, color));
 }
 
 void MyBorrowPage::renewRecord(int borrowId,

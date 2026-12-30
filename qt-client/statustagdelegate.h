@@ -35,6 +35,9 @@ public:
         } else if (text == QStringLiteral("借阅中")) {
             background = QColor(QStringLiteral("#DBEAFE"));
             foreground = QColor(QStringLiteral("#1D4ED8"));
+        } else if (text == QStringLiteral("即将到期")) {
+            background = QColor(QStringLiteral("#FEF3C7"));
+            foreground = QColor(QStringLiteral("#B45309"));
         } else if (text == QStringLiteral("已归还")) {
             background = QColor(QStringLiteral("#E2E8F0"));
             foreground = QColor(QStringLiteral("#475569"));

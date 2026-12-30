@@ -5,11 +5,13 @@
 #include <QWidget>
 
 class ApiClient;
+class HorizontalBarChart;
 class QComboBox;
 class QLabel;
 class QNetworkReply;
 class QPushButton;
 class QTableWidget;
+class VerticalBarChart;
 
 class StatisticsPage : public QWidget
 {
@@ -41,6 +43,9 @@ private:
     QTableWidget *m_trendTable;
     QTableWidget *m_categoryTable;
     QTableWidget *m_popularTable;
+    VerticalBarChart *m_trendChart;
+    HorizontalBarChart *m_categoryChart;
+    HorizontalBarChart *m_popularChart;
     int m_pendingRequests;
     QString m_pendingError;
     bool m_refreshing;

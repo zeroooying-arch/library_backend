@@ -30,6 +30,7 @@ qt_add_executable(LibraryClient
     myoverduepage.h myoverduepage.cpp
     overduemanagepage.h overduemanagepage.cpp
     statisticspage.h statisticspage.cpp
+    chartwidget.h chartwidget.cpp
     dialogchrome.h
     statustagdelegate.h
     emptytablehelper.h

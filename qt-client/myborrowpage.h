@@ -26,6 +26,8 @@ private:
     void loadRecords(int page);
     void handleRecordsReply(QNetworkReply *reply);
     void fillTable(const QJsonArray &items);
+    void updateDueReminder(const QJsonArray &items);
+    void setDueReminderText(const QString &text, const QString &state);
     void renewRecord(int borrowId, QPointer<QPushButton> button);
     void handleRenewReply(QNetworkReply *reply,
                           QPointer<QPushButton> button);
@@ -34,6 +36,7 @@ private:
     QComboBox *m_statusCombo;
     QPushButton *m_refreshButton;
     QTableWidget *m_recordTable;
+    QLabel *m_dueReminderLabel;
     QLabel *m_summaryLabel;
     QPushButton *m_prevButton;
     QPushButton *m_nextButton;
